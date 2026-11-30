@@ -39,6 +39,10 @@ class PowerMasterCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         try:
             return await self.client.get_data()
         except PowerMasterAuthError as err:
-            raise ConfigEntryAuthFailed(str(err)) from err
+            raise ConfigEntryAuthFailed(
+                translation_domain=DOMAIN, translation_key="invalid_auth"
+            ) from err
         except (PowerMasterError, aiohttp.ClientError, TimeoutError) as err:
-            raise UpdateFailed(f"PowerMaster+ not reachable: {err}") from err
+            raise UpdateFailed(
+                translation_domain=DOMAIN, translation_key="cannot_connect"
+            ) from err

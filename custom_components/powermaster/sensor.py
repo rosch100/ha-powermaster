@@ -37,6 +37,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.typing import ConfigType, DiscoveryInfoType
@@ -365,6 +366,17 @@ async def async_setup_platform(
     discovery_info: DiscoveryInfoType | None = None,
 ) -> None:
     """Import the YAML configuration into a config entry."""
+    # Shown in Settings > Repairs while the YAML block is present. The issue is not
+    # persistent, so it disappears after a restart once the YAML block is removed.
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        "yaml_deprecated",
+        is_fixable=False,
+        is_persistent=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="yaml_deprecated",
+    )
     _LOGGER.warning(
         "PowerMaster+ YAML configuration is deprecated; it is imported into the UI. "
         "Remove the `platform: powermaster` block from configuration.yaml afterwards"

@@ -27,6 +27,15 @@ USER_SCHEMA = vol.Schema(
 
 REAUTH_SCHEMA = vol.Schema({vol.Required(CONF_PASSWORD): cv.string})
 
+# The host is part of every entity ID and unique ID, so it cannot be changed here.
+RECONFIGURE_SCHEMA = vol.Schema(
+    {
+        vol.Optional(CONF_PORT, default=DEFAULT_PORT): cv.port,
+        vol.Required(CONF_USERNAME): cv.string,
+        vol.Required(CONF_PASSWORD): cv.string,
+    }
+)
+
 
 async def _async_validate(
     hass: HomeAssistant, data: Mapping[str, Any]
@@ -86,6 +95,25 @@ class PowerMasterConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_create_entry(
             title=f"PowerMaster+ {import_data[CONF_HOST]}",
             data=import_data,
+        )
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Change port, username or password of an existing entry."""
+        entry = self._get_reconfigure_entry()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            data = {**entry.data, **user_input}
+            errors = await _async_validate(self.hass, data)
+            if not errors:
+                return self.async_update_reload_and_abort(entry, data=data)
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=self.add_suggested_values_to_schema(
+                RECONFIGURE_SCHEMA, entry.data
+            ),
+            errors=errors,
         )
 
     async def async_step_reauth(

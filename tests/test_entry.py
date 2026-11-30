@@ -1,15 +1,25 @@
 """Config entry setup: device info, orphaned entities and re-authentication."""
 
+import json
 from typing import Any
 
 import pytest
-from custom_components.powermaster.client import PowerMasterAuthError, PowerMasterClient
+from custom_components.powermaster.client import (
+    PowerMasterAuthError,
+    PowerMasterClient,
+    PowerMasterError,
+)
 from custom_components.powermaster.const import DOMAIN
+from custom_components.powermaster.coordinator import PowerMasterCoordinator
+from custom_components.powermaster.diagnostics import async_get_config_entry_diagnostics
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.update_coordinator import UpdateFailed
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 ENTRY_DATA: dict[str, Any] = {
@@ -135,3 +145,58 @@ async def test_entry_can_be_unloaded_and_reloaded(
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.LOADED
+
+
+async def test_diagnostics_redacts_credentials_and_personal_data(
+    hass: HomeAssistant, enable_custom_integrations: None, fake_api: None
+) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, unique_id="192.168.254.3", data=ENTRY_DATA)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+    dumped = json.dumps(diagnostics)
+
+    assert "s3cret!" not in dumped
+    assert "192.168.254.3" not in dumped
+    assert "admin" not in dumped
+    assert "deviveName" not in dumped
+    assert diagnostics["data"]["status"]["battery"]["stateText"] == "Not Present"
+
+
+@pytest.mark.parametrize(
+    ("error", "expected_key"),
+    [
+        (PowerMasterError("challenge request failed: HTTP 500"), "cannot_connect"),
+        (PowerMasterAuthError("login failed: HTTP 401"), "invalid_auth"),
+    ],
+)
+async def test_coordinator_errors_use_translation_keys(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    monkeypatch: pytest.MonkeyPatch,
+    error: Exception,
+    expected_key: str,
+) -> None:
+    async def _fail(self: PowerMasterClient) -> dict[str, Any]:
+        raise error
+
+    monkeypatch.setattr(PowerMasterClient, "get_data", _fail)
+    entry = MockConfigEntry(domain=DOMAIN, unique_id="192.168.254.3", data=ENTRY_DATA)
+    entry.add_to_hass(hass)
+    coordinator = PowerMasterCoordinator(
+        hass,
+        entry,
+        PowerMasterClient(
+            async_get_clientsession(hass),
+            "http://192.168.254.3:3052/local/",
+            "admin",
+            "s3cret!",
+        ),
+    )
+
+    with pytest.raises((UpdateFailed, ConfigEntryAuthFailed)) as raised:
+        await coordinator._async_update_data()
+    assert raised.value.translation_domain == DOMAIN
+    assert raised.value.translation_key == expected_key

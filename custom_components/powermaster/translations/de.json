@@ -17,6 +17,15 @@
         "data": {
           "password": "Passwort"
         }
+      },
+      "reconfigure": {
+        "title": "PowerMaster+ neu konfigurieren",
+        "description": "Ändere Port oder Administratorkonto. Der Host lässt sich hier nicht ändern; für einen anderen Host richte einen neuen Eintrag ein.",
+        "data": {
+          "port": "Port",
+          "username": "Benutzername",
+          "password": "Passwort"
+        }
       }
     },
     "error": {
@@ -26,7 +35,8 @@
     "abort": {
       "already_configured": "Dieses PowerMaster+ ist bereits eingerichtet.",
       "invalid_auth": "Anmeldung fehlgeschlagen. Prüfe Benutzername und Passwort.",
-      "reauth_successful": "Die erneute Anmeldung war erfolgreich."
+      "reauth_successful": "Die erneute Anmeldung war erfolgreich.",
+      "reconfigure_successful": "Die Konfiguration wurde aktualisiert."
     }
   },
   "entity": {
@@ -58,6 +68,20 @@
       "runtime_estimate": { "name": "Laufzeit-Schätzung" },
       "runtime_calibration_date": { "name": "Datum der Kalibrierung" },
       "runtime_calibration_result": { "name": "Ergebnis der Kalibrierung" }
+    }
+  },
+  "exceptions": {
+    "invalid_auth": {
+      "message": "PowerMaster+ hat die Anmeldung abgelehnt. Melde dich mit dem aktuellen Passwort erneut an."
+    },
+    "cannot_connect": {
+      "message": "PowerMaster+ ist nicht erreichbar. Prüfe, ob der Webdienst der USV läuft und Host und Port stimmen."
+    }
+  },
+  "issues": {
+    "yaml_deprecated": {
+      "title": "PowerMaster+ YAML-Konfiguration",
+      "description": "Der Block `platform: powermaster` in configuration.yaml wird nicht mehr benötigt. Die Konfiguration wurde in die Oberfläche übernommen. Entferne den Block aus configuration.yaml."
     }
   }
 }

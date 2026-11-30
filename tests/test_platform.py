@@ -6,6 +6,7 @@ from custom_components.powermaster.const import DOMAIN
 from custom_components.powermaster.sensor import SENSORS
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
 
 CONFIG: dict[str, Any] = {
@@ -42,3 +43,14 @@ async def test_yaml_import_creates_entry_and_sensors(
     # Diagnostic sensors are disabled by default and create no state.
     enabled = [s for s in SENSORS if s.entity_category is None]
     assert len(created) == len(enabled)
+
+
+async def test_yaml_platform_raises_repair_issue(
+    hass: HomeAssistant, enable_custom_integrations: None, fake_api: None
+) -> None:
+    assert await async_setup_component(hass, "sensor", CONFIG)
+    await hass.async_block_till_done()
+
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, "yaml_deprecated")
+    assert issue is not None
+    assert issue.translation_key == "yaml_deprecated"

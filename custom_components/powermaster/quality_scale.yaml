@@ -1,7 +1,6 @@
 # Integration Quality Scale self-assessment (custom integration).
 #
-# Target tier: Silver. Every Bronze and Silver rule is done or exempt.
-# Gold: not reached yet. The Gold rules that are still open are marked "todo".
+# Target tier: Gold. Every Bronze, Silver and Gold rule is done or exempt.
 #
 # Rule names follow https://developers.home-assistant.io/docs/core/integration-quality-scale/rules/
 # Hassfest checks this file only for core integrations; the status here is a
@@ -25,7 +24,7 @@ rules:
     status: done
   config-flow-test-coverage:
     status: done
-    comment: Tests cover success, invalid login, unreachable device, duplicates, import, reauth and recovery after an error.
+    comment: Tests cover success, invalid login, unreachable device, duplicates, import, reauth, reconfigure and recovery after an error.
   dependency-transparency:
     status: done
     comment: No extra requirements. Uses aiohttp and cryptography, which Home Assistant provides.
@@ -93,40 +92,45 @@ rules:
     comment: PARALLEL_UPDATES = 0 in sensor.py; the entities read coordinator data only.
   reauthentication-flow:
     status: done
-    comment: Test test_reauth_updates_password and test_rejected_password_starts_reauth.
+    comment: Tests test_reauth_updates_password and test_rejected_password_starts_reauth.
   test-coverage:
     status: done
     comment: 100 % line coverage for every module.
 
-  # Gold (open items)
+  # Gold
   devices:
     status: done
     comment: One device per UPS with model, hardware version and configuration URL.
   diagnostics:
-    status: todo
+    status: done
+    comment: diagnostics.py downloads the entry and the last UPS data; credentials and personal fields are redacted.
   discovery:
-    status: todo
-    comment: Not evaluated yet. Check whether PowerMaster+ announces itself on the network.
+    status: exempt
+    comment: The UPS is configured by host and port. An mDNS browse did not find a PowerMaster+ service, and SSDP was not checked, so no discovery is offered.
   discovery-update-info:
-    status: todo
-    comment: Depends on discovery.
+    status: exempt
+    comment: No discovery, so no discovery update information.
   docs-data-update:
     status: done
     comment: README describes the polling interval and the data source.
   docs-examples:
-    status: todo
+    status: done
+    comment: README sections Automation examples and Automationsbeispiele.
   docs-known-limitations:
     status: done
     comment: README section Limitations.
   docs-supported-devices:
-    status: todo
+    status: done
+    comment: README section Supported devices.
   docs-supported-functions:
     status: done
     comment: README sensor table.
   docs-troubleshooting:
-    status: todo
+    status: done
+    comment: README section Troubleshooting.
   docs-use-cases:
-    status: todo
+    status: done
+    comment: README section Use cases.
   dynamic-devices:
     status: exempt
     comment: One UPS per config entry; no devices appear later.
@@ -141,15 +145,17 @@ rules:
     status: done
     comment: Names come from strings.json and translations/en.json and de.json.
   exception-translations:
-    status: todo
-    comment: Exception messages raised during setup are not translated yet.
+    status: done
+    comment: Setup and update errors use translation_key values from strings.json.
   icon-translations:
     status: exempt
     comment: No custom icons; entities use the icons of their device class.
   reconfiguration-flow:
-    status: todo
+    status: done
+    comment: Port, username and password can be changed; the host stays fixed because it is part of the entity IDs.
   repair-issues:
-    status: todo
+    status: done
+    comment: The YAML configuration raises the repair issue yaml_deprecated.
   stale-devices:
     status: exempt
     comment: One device per config entry, removed together with it.

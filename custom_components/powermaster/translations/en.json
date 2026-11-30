@@ -17,6 +17,15 @@
         "data": {
           "password": "Password"
         }
+      },
+      "reconfigure": {
+        "title": "Reconfigure PowerMaster+",
+        "description": "Change the port or the administrator account. The host cannot be changed here; set up a new entry for another host.",
+        "data": {
+          "port": "Port",
+          "username": "Username",
+          "password": "Password"
+        }
       }
     },
     "error": {
@@ -26,7 +35,8 @@
     "abort": {
       "already_configured": "This PowerMaster+ is already configured.",
       "invalid_auth": "Login failed. Check the username and password.",
-      "reauth_successful": "Re-authentication was successful."
+      "reauth_successful": "Re-authentication was successful.",
+      "reconfigure_successful": "The configuration was updated."
     }
   },
   "entity": {
@@ -58,6 +68,20 @@
       "runtime_estimate": { "name": "Runtime estimate" },
       "runtime_calibration_date": { "name": "Runtime calibration date" },
       "runtime_calibration_result": { "name": "Runtime calibration result" }
+    }
+  },
+  "exceptions": {
+    "invalid_auth": {
+      "message": "PowerMaster+ rejected the login. Re-authenticate the integration with the current password."
+    },
+    "cannot_connect": {
+      "message": "PowerMaster+ is not reachable. Check that the UPS web service is running and the host and port are correct."
+    }
+  },
+  "issues": {
+    "yaml_deprecated": {
+      "title": "PowerMaster+ YAML configuration",
+      "description": "The `platform: powermaster` block in configuration.yaml is no longer needed. The configuration was imported into the UI. Remove the block from configuration.yaml."
     }
   }
 }
