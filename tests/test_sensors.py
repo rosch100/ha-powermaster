@@ -210,7 +210,8 @@ def test_every_sensor_has_a_translated_name() -> None:
         assert set(names) == {sensor.key for sensor in SENSORS}, language
 
 
-# Disabled by default like the NUT integration: battery runtime and voltage, input frequency.
+# Disabled by default like the NUT integration: battery runtime, battery voltage,
+# and input frequency.
 DISABLED_BY_DEFAULT = {"battery_runtime", "battery_voltage", "input_frequency"}
 
 
