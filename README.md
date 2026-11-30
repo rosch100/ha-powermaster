@@ -8,20 +8,22 @@ web UI does and reads the UPS status every 60 seconds.
 
 ## Sensors
 
+Names follow the Home Assistant NUT integration where a value has an equivalent there.
+
 | Sensor | Unit |
 |---|---|
-| Input voltage / frequency / state | V / Hz / text |
-| Output voltage / frequency / load / state | V / Hz / % / text |
-| Battery capacity / voltage / runtime / state | % / V / s / text |
-| UPS state (text) | |
-| Battery replaced date, next battery replacement (text) | |
-| Output voltage setpoint, utility voltage limits, frequency mode | V / text |
-| Low battery threshold / battery test period | % / s |
+| Status | text |
+| Input voltage / Input frequency / Input state | V / Hz / text |
+| Output voltage / Output frequency / Output state / Load | V / Hz / text / % |
+| Battery charge / Battery voltage / Battery runtime / Battery state | % / V / s / text |
+| Nominal output voltage, High / Low voltage transfer, Frequency mode | V / V / text |
+| Low battery setpoint / Battery test period | % / s |
+| Battery date / Next battery replacement | text |
 | Energy used / CO2 emission | kWh / kg |
-| Last event, warning count | text / count |
-| Runtime estimate, calibration date and result | s / text |
+| Last event / Warning count | text / count |
+| Runtime estimate / Runtime calibration date / Runtime calibration result | s / text |
 
-Configuration, maintenance, energy and warning sensors are diagnostic entities.
+Diagnostic sensors (configuration, battery dates, calibration, CO2, last event and warnings) are disabled by default. Enable them under the entity settings if needed.
 
 The device page shows the static UPS data: model (`500R`), rated power, and hardware version.
 

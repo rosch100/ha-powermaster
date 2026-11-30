@@ -7,20 +7,22 @@ Die Integration meldet sich wie die Weboberfläche am lokalen PowerMaster+-Diens
 
 ## Sensoren
 
+Die Namen orientieren sich an der Home-Assistant-Integration NUT, wenn es dort einen entsprechenden Wert gibt.
+
 | Sensor | Einheit |
 |---|---|
-| Eingangsspannung / -frequenz / -status | V / Hz / Text |
-| Ausgangsspannung / -frequenz / -last / -status | V / Hz / % / Text |
-| Batteriekapazität / -spannung / -laufzeit / -status | % / V / s / Text |
-| USV-Status (Text) | |
-| Datum des letzten Batteriewechsels, nächster Batteriewechsel (Text) | |
-| Ausgangsspannung (Sollwert), Grenzen der Netzspannung, Frequenzmodus | V / Text |
+| Status | Text |
+| Eingangsspannung / Eingangsfrequenz / Eingangsstatus | V / Hz / Text |
+| Ausgangsspannung / Ausgangsfrequenz / Ausgangsstatus / Last | V / Hz / Text / % |
+| Batteriestand / Batteriespannung / Batterielaufzeit / Batteriestatus | % / V / s / Text |
+| Nominale Ausgangsspannung, Obere / Untere Spannungsgrenze (Transfer), Frequenzmodus | V / V / Text |
 | Schwelle für niedrige Batterie / Batterietestintervall | % / s |
-| Verbrauchte Energie / CO2-Emission | kWh / kg |
-| Letztes Ereignis, Anzahl Warnungen | Text / Anzahl |
-| Laufzeit-Schätzung, Datum und Ergebnis der Kalibrierung | s / Text |
+| Batteriedatum / Nächster Batteriewechsel | Text |
+| Verbrauchte Energie | kWh |
+| CO2-Emission / Letztes Ereignis / Anzahl Warnungen | kg / Text / Anzahl |
+| Laufzeit-Schätzung / Datum und Ergebnis der Kalibrierung | s / Text |
 
-Konfigurations-, Wartungs-, Energie- und Warnsensoren sind Diagnose-Entitäten.
+Diagnosesensoren (Konfiguration, Batteriedaten, Kalibrierung, CO2, letztes Ereignis und Warnungen) sind standardmäßig deaktiviert. Bei Bedarf in den Entitätseinstellungen aktivieren.
 
 Die Geräteseite zeigt die festen USV-Daten: Modell (`500R`), Nennleistung und Hardwareversion.
 

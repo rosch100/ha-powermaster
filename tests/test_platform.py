@@ -39,4 +39,6 @@ async def test_yaml_import_creates_entry_and_sensors(
     created = [
         s for s in hass.states.async_all("sensor") if s.name.startswith("PowerMaster ")
     ]
-    assert len(created) == len(SENSORS)
+    # Diagnostic sensors are disabled by default and create no state.
+    enabled = [s for s in SENSORS if s.entity_category is None]
+    assert len(created) == len(enabled)

@@ -182,6 +182,30 @@ def test_battery_values_are_available_with_battery() -> None:
         assert _entity(key, data).available is True, key
 
 
+NUT_ALIGNED_NAMES = {
+    "ups_state": "Status",
+    "output_load": "Load",
+    "battery_capacity": "Battery charge",
+    "battery_replaced": "Battery date",
+    "output_voltage_setpoint": "Nominal output voltage",
+    "utility_voltage_upper": "High voltage transfer",
+    "utility_voltage_lower": "Low voltage transfer",
+    "low_battery_threshold": "Low battery setpoint",
+}
+
+
+def test_names_follow_nut_integration() -> None:
+    for key, name in NUT_ALIGNED_NAMES.items():
+        assert _entity(key, SAMPLE_DATA).name == name, key
+
+
+def test_diagnostic_entities_are_disabled_by_default() -> None:
+    for sensor in SENSORS:
+        entity = _entity(sensor.key, SAMPLE_DATA)
+        expected = sensor.entity_category is None
+        assert entity.entity_registry_enabled_default is expected, sensor.key
+
+
 def test_energy_is_not_a_lifetime_counter() -> None:
     """The energy counter restarts with the communication window; no TOTAL state."""
     energy = next(s for s in SENSORS if s.key == "energy_total")
