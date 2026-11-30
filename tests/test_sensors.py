@@ -4,6 +4,7 @@ from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
+from custom_components.powermaster.const import DOMAIN
 from custom_components.powermaster.sensor import (
     SENSORS,
     PMSensorDescription,
@@ -14,6 +15,7 @@ from custom_components.powermaster.sensor import (
     _text_or_none,
 )
 from homeassistant.const import EntityCategory
+from homeassistant.helpers.device_registry import DeviceInfo
 
 SAMPLE_STATUS: dict[str, Any] = {
     "communicationAvaiable": True,
@@ -94,13 +96,6 @@ EXPECTED: dict[str, Any] = {
     "battery_runtime": 2160,
     "battery_state": "Not Present",
     "ups_state": "Normal",
-    "ups_model": "500R",
-    "ups_type": "Line Interactive",
-    "rating_power": "500 VA / 300 W",
-    "rating_voltage": 230.0,
-    "rating_frequency": "45~55 Hz",
-    "max_current": 2.1,
-    "hardware_version": "1.0.2",
     "battery_replaced": "2026-11-30",
     "next_battery_replacement": None,
     "output_voltage_setpoint": 230.0,
@@ -143,8 +138,23 @@ def test_expected_covers_every_sensor() -> None:
     assert set(EXPECTED) == {sensor.key for sensor in SENSORS}
 
 
+def test_static_device_data_is_not_a_sensor() -> None:
+    """Model, rating and hardware version belong to the device info, not sensors."""
+    keys = {sensor.key for sensor in SENSORS}
+    for removed in (
+        "ups_model",
+        "ups_type",
+        "rating_power",
+        "rating_voltage",
+        "rating_frequency",
+        "max_current",
+        "hardware_version",
+    ):
+        assert removed not in keys
+
+
 def test_diagnostic_sensors_are_marked() -> None:
-    spec_keys = {"ups_model", "rating_voltage", "frequency_mode", "warning_count"}
+    spec_keys = {"battery_replaced", "frequency_mode", "warning_count"}
     by_key = {sensor.key: sensor for sensor in SENSORS}
     for key in spec_keys:
         assert by_key[key].entity_category is EntityCategory.DIAGNOSTIC
@@ -188,7 +198,8 @@ def _entity(key: str, data: dict[str, Any] | None) -> PowerMasterSensor:
     coordinator = MagicMock()
     coordinator.data = data
     description = next(s for s in SENSORS if s.key == key)
-    return PowerMasterSensor(coordinator, description, "192.168.254.3")
+    device_info = DeviceInfo(identifiers={(DOMAIN, "192.168.254.3")})
+    return PowerMasterSensor(coordinator, description, "192.168.254.3", device_info)
 
 
 def test_entity_reports_value_and_unique_id() -> None:

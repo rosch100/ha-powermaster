@@ -13,14 +13,18 @@ Die Integration meldet sich wie die Weboberfläche am lokalen PowerMaster+-Diens
 | Ausgangsspannung / -frequenz / -last / -status | V / Hz / % / Text |
 | Batteriekapazität / -spannung / -laufzeit / -status | % / V / s / Text |
 | USV-Status (Text) | |
-| USV-Modell, -Typ, Nennleistung, Nennspannung / -frequenz, max. Strom, Hardwareversion | Text / V / A |
 | Datum des letzten Batteriewechsels, nächster Batteriewechsel (Text) | |
 | Ausgangsspannung (Sollwert), Grenzen der Netzspannung, Frequenzmodus | V / Text |
 | Schwelle für niedrige Batterie / Batterietestintervall | % / s |
 | Verbrauchte Energie / CO2-Emission | kWh / kg |
 | Letztes Ereignis, Anzahl Warnungen | Text / Anzahl |
+| Laufzeit-Schätzung, Datum und Ergebnis der Kalibrierung | s / Text |
 
-Geräteinformationen, Konfiguration und Warnungen sind Diagnose-Entitäten.
+Konfigurations-, Wartungs-, Energie- und Warnsensoren sind Diagnose-Entitäten.
+
+Die Geräteseite zeigt die festen USV-Daten: Modell (`500R`), Nennleistung und Hardwareversion.
+
+Nicht enthalten: Änderung der USV-Einstellungen. Die Integration liest sie nur.
 
 ## Einrichtung
 

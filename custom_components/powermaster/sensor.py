@@ -28,7 +28,6 @@ from homeassistant.const import (
     CONF_USERNAME,
     PERCENTAGE,
     EntityCategory,
-    UnitOfElectricCurrent,
     UnitOfElectricPotential,
     UnitOfEnergy,
     UnitOfFrequency,
@@ -36,12 +35,14 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.typing import ConfigType, DiscoveryInfoType
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import PowerMasterConfigEntry
+from .client import base_url
 from .const import DEFAULT_PORT, DOMAIN
 from .coordinator import PowerMasterCoordinator
 
@@ -194,57 +195,6 @@ _STATUS_SENSORS: tuple[PMSensorDescription, ...] = (
 )
 
 _SPEC_SENSORS: tuple[PMSensorDescription, ...] = (
-    PMSensorDescription(
-        key="ups_model",
-        name="UPS model",
-        value_fn=lambda d: _text_or_none(d["spec"]["upsModel"]),
-        numeric=False,
-        entity_category=EntityCategory.DIAGNOSTIC,
-    ),
-    PMSensorDescription(
-        key="ups_type",
-        name="UPS type",
-        value_fn=lambda d: _text_or_none(d["spec"]["upsType"]),
-        numeric=False,
-        entity_category=EntityCategory.DIAGNOSTIC,
-    ),
-    PMSensorDescription(
-        key="rating_power",
-        name="Rated power",
-        value_fn=lambda d: _text_or_none(d["spec"]["ratingPower"]),
-        numeric=False,
-        entity_category=EntityCategory.DIAGNOSTIC,
-    ),
-    PMSensorDescription(
-        key="rating_voltage",
-        name="Rated voltage",
-        value_fn=lambda d: _number(d["spec"]["ratingVolt"]),
-        native_unit_of_measurement=UnitOfElectricPotential.VOLT,
-        device_class=SensorDeviceClass.VOLTAGE,
-        entity_category=EntityCategory.DIAGNOSTIC,
-    ),
-    PMSensorDescription(
-        key="rating_frequency",
-        name="Rated frequency",
-        value_fn=lambda d: _text_or_none(d["spec"]["ratingFreq"]),
-        numeric=False,
-        entity_category=EntityCategory.DIAGNOSTIC,
-    ),
-    PMSensorDescription(
-        key="max_current",
-        name="Maximum current",
-        value_fn=lambda d: _number(d["spec"]["maxCurrent"]),
-        native_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
-        device_class=SensorDeviceClass.CURRENT,
-        entity_category=EntityCategory.DIAGNOSTIC,
-    ),
-    PMSensorDescription(
-        key="hardware_version",
-        name="Hardware version",
-        value_fn=lambda d: _text_or_none(d["spec"]["hardwareVersion"]),
-        numeric=False,
-        entity_category=EntityCategory.DIAGNOSTIC,
-    ),
     PMSensorDescription(
         key="battery_replaced",
         name="Battery replaced",
@@ -425,11 +375,33 @@ async def async_setup_entry(
     entry: PowerMasterConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Create the sensors of a config entry."""
+    """Create the sensors of a config entry and drop entities no longer offered."""
     coordinator = entry.runtime_data
+    host = entry.data[CONF_HOST]
+    valid_ids = {f"powermaster_{host}_{description.key}" for description in SENSORS}
+    registry = er.async_get(hass)
+    for registry_entry in er.async_entries_for_config_entry(registry, entry.entry_id):
+        if registry_entry.unique_id not in valid_ids:
+            registry.async_remove(registry_entry.entity_id)
+
+    device_info = _device_info(entry, coordinator.data["spec"])
     async_add_entities(
-        PowerMasterSensor(coordinator, description, entry.data[CONF_HOST])
+        PowerMasterSensor(coordinator, description, host, device_info)
         for description in SENSORS
+    )
+
+
+def _device_info(entry: PowerMasterConfigEntry, spec: dict[str, Any]) -> DeviceInfo:
+    """Device page information from ups/spec (static data, not sensors)."""
+    host = entry.data[CONF_HOST]
+    return DeviceInfo(
+        identifiers={(DOMAIN, host)},
+        manufacturer="PowerWalker",
+        name="PowerMaster",
+        model=_text_or_none(spec["upsModel"]),
+        model_id=_text_or_none(spec["ratingPower"]),
+        hw_version=_text_or_none(spec["hardwareVersion"]),
+        configuration_url=base_url(host, entry.data[CONF_PORT]),
     )
 
 
@@ -443,6 +415,7 @@ class PowerMasterSensor(CoordinatorEntity[PowerMasterCoordinator], SensorEntity)
         coordinator: PowerMasterCoordinator,
         description: PMSensorDescription,
         host: str,
+        device_info: DeviceInfo,
     ) -> None:
         super().__init__(coordinator)
         self._description = description
@@ -452,11 +425,7 @@ class PowerMasterSensor(CoordinatorEntity[PowerMasterCoordinator], SensorEntity)
         self._attr_has_entity_name = True
         self._attr_name = description.name
         self._attr_unique_id = f"powermaster_{host}_{description.key}"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, host)},
-            manufacturer="PowerWalker",
-            name="PowerMaster",
-        )
+        self._attr_device_info = device_info
 
     @property
     def native_value(self) -> Any:
