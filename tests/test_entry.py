@@ -38,8 +38,8 @@ async def test_device_info_comes_from_ups_spec(
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
-    device = dr.async_get(hass).async_get_device(
-        identifiers={(DOMAIN, "192.168.254.3")}
+    device = dr.async_get(hass).async_get_device_by_identifier(
+        (DOMAIN, "192.168.254.3"), entry.entry_id
     )
     assert device is not None
     assert device.name == "PowerMaster 500R"
@@ -66,7 +66,9 @@ async def test_existing_device_gets_model_name(
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
-    device = registry.async_get_device(identifiers={(DOMAIN, "192.168.254.3")})
+    device = registry.async_get_device_by_identifier(
+        (DOMAIN, "192.168.254.3"), entry.entry_id
+    )
     assert device is not None
     assert device.name == "PowerMaster 500R"
 

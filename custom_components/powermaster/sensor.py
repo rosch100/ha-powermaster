@@ -410,21 +410,21 @@ async def async_setup_entry(
             registry.async_remove(registry_entry.entity_id)
 
     device_info = _device_info(entry, coordinator.data["spec"])
-    _sync_device_name(hass, host, device_info["name"])
+    _sync_device_name(hass, entry.entry_id, host, device_info["name"])
     async_add_entities(
         PowerMasterSensor(coordinator, description, host, device_info)
         for description in SENSORS
     )
 
 
-def _sync_device_name(hass: HomeAssistant, host: str, name: str) -> None:
+def _sync_device_name(hass: HomeAssistant, entry_id: str, host: str, name: str) -> None:
     """Home Assistant applies a device name only when the device is created.
 
     Devices created by an earlier version keep their old name, so it is updated
     here. A name the user set in Home Assistant (name_by_user) is kept.
     """
     registry = dr.async_get(hass)
-    device = registry.async_get_device(identifiers={(DOMAIN, host)})
+    device = registry.async_get_device_by_identifier((DOMAIN, host), entry_id)
     if device is None or device.name_by_user is not None or device.name == name:
         return
     registry.async_update_device(device.id, name=name)
