@@ -1,6 +1,6 @@
 # PowerMaster+ für Home Assistant
 
-Lesende Sensoren für USV-Geräte von PowerWalker, die über **PowerMaster+ Local** verwaltet werden.
+Sensoren für USV-Geräte von PowerWalker, die über **PowerMaster+ Local** verwaltet werden, sowie eine optionale automatische Konfiguration der Herunterfahrzeit.
 Die Integration meldet sich wie die Weboberfläche am lokalen PowerMaster+-Dienst an und liest den USV-Status alle 60 Sekunden.
 
 > Englische Version: [README.md](README.md)
@@ -31,7 +31,7 @@ Nicht enthalten: Änderung der USV-Einstellungen. Die Integration liest sie nur.
 ## Einrichtung
 
 1. Öffne **Einstellungen → Geräte & Dienste → Integration hinzufügen** und wähle **PowerMaster+**.
-2. Gib den Host (zum Beispiel `192.168.254.3`), den Port (`3052`) und ein Administratorkonto von PowerMaster+ ein.
+2. Gib den Host (zum Beispiel `192.168.254.3`), den Port (`3052`), Benutzername und Passwort eines Administratorkontos von PowerMaster+ ein.
 
 Schlägt die Anmeldung später fehl (zum Beispiel nach einer Passwortänderung), fragt Home Assistant nach dem neuen Passwort. Port, Benutzername und Passwort lassen sich später über **Neu konfigurieren** am Eintrag ändern.
 
@@ -54,9 +54,29 @@ Schlägt die Anmeldung später fehl (zum Beispiel nach einer Passwortänderung),
 - PowerMaster+ bietet kein Konto nur zum Lesen. Verwende ein starkes Passwort und nutze es nicht mehrfach.
 - Die Verbindung läuft im lokalen Netz über HTTP, so wie PowerMaster+ es bereitstellt.
 
+## Automatische Herunterfahr-Einstellungen
+
+Die Integration berechnet die empfohlene Herunterfahrzeit aus der angenommenen Dauer des Herunterfahrens des Betriebssystems und dem Sicherheitszuschlag (Optionen). Die Zeit wird auf die nächste Stufe des PowerMaster+ aufgerundet.
+
+- **Empfohlene Herunterfahrzeit** (Sensor): Wert für die Einstellung „Erforderliche Herunterfahrzeit“.
+- **Geschätzte Akku-Reserve** (Sensor): Laufzeit, die nach der letzten Kalibrierung bei kritisch niedrigem Akku voraussichtlich noch übrig ist. Das Herunterfahren beginnt laut PowerMaster+ spätestens bei dieser Stufe (Ereignis „Battery capacity is critically low“). Die Schätzung nimmt an, dass die Laufzeit linear mit dem Ladestand sinkt. Die tatsächliche Reserve kann kürzer sein.
+- Dienst `apply_recommended_shutdown_settings`: schreibt die empfohlene Herunterfahrzeit und die Option „USV nach dem Herunterfahren abschalten“, prüft danach, ob PowerMaster+ die Werte gespeichert hat, und lädt die Werte vorher neu. Er schreibt nichts, wenn die Reserve nicht reicht oder keine Kalibrierung vorliegt. Eine Kalibrierung startest du in PowerMaster+. Den Dienst können nur Administratoren aufrufen. Wurden die Werte gesendet, lassen sie sich danach aber nicht lesen, meldet der Dienst das Ergebnis als ungeprüft; die Werte prüfst du dann in der Weboberfläche von PowerMaster+.
+- Button „Befehlstest ausführen“: führt das in den Optionen eingetragene Befehlsskript einmal aus. Das Skript kann den Server herunterfahren. Der Button ist deshalb standardmäßig deaktiviert.
+
+## Optionen
+
+Öffne den Eintrag und wähle **Konfigurieren**, um die Standardwerte der automatischen Herunterfahr-Einstellungen zu ändern:
+
+- **Sicherheitszuschlag (Sekunden)**: wird zur angenommenen Herunterfahrzeit des Betriebssystems addiert. Standard: 180 s. Maximal: 1800 s.
+- **Angenommene Herunterfahrzeit des Betriebssystems**: Herunterfahrzeit, bis ein gemessener Wert vorliegt. Standard: 180 s. Auswahl: 60, 120, 180, 300, 600, 900, 1200, 1500, 1800 s.
+- **USV nach dem Herunterfahren abschalten**: dieselbe Einstellung wie auf der Seite von PowerMaster+. Standard: an.
+- **Befehlsskript**: das Skript, das der Button für den Befehlstest ausführt. Standard: `default`.
+
+Eine geänderte Option wirkt sofort: Die empfohlene Herunterfahrzeit wird neu berechnet.
+
 ## Einschränkungen
 
-- Nur Sensoren, keine Steuerbefehle.
+- Schreibt nur Herunterfahr-Einstellungen, und nur, wenn du den Dienst `apply_recommended_shutdown_settings` aufrufst oder den Button für den Befehlstest drückst. Keine anderen Steuerbefehle.
 - Das Anmeldeverfahren ist aus der Weboberfläche von PowerMaster+ abgeleitet und kann sich mit einem Update von PowerMaster+ ändern.
 
 ## Unterstützte Geräte

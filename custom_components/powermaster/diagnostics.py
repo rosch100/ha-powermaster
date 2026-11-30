@@ -11,9 +11,13 @@ from homeassistant.core import HomeAssistant
 from . import PowerMasterConfigEntry
 
 # Contact, location and the name the device was given by its owner.
+# "deviveName" is the spelling the PowerMaster+ API uses (checked in the web UI script);
+# do not "correct" it, or the name would not be redacted.
 PERSONAL_FIELDS = {"contact", "location", "deviveName"}
+# Password of the ESXi host that the shutdown settings can contain.
+SECRET_FIELDS = {"esxiPassword"}
 ENTRY_REDACT = {CONF_HOST, CONF_USERNAME, CONF_PASSWORD}
-DATA_REDACT = PERSONAL_FIELDS | {CONF_PASSWORD}
+DATA_REDACT = PERSONAL_FIELDS | SECRET_FIELDS | {CONF_PASSWORD}
 
 
 async def async_get_config_entry_diagnostics(
