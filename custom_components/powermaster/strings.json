@@ -28,5 +28,36 @@
       "invalid_auth": "Login failed. Check the username and password.",
       "reauth_successful": "Re-authentication was successful."
     }
+  },
+  "entity": {
+    "sensor": {
+      "input_voltage": { "name": "Input voltage" },
+      "input_frequency": { "name": "Input frequency" },
+      "input_state": { "name": "Input state" },
+      "output_voltage": { "name": "Output voltage" },
+      "output_frequency": { "name": "Output frequency" },
+      "output_load": { "name": "Load" },
+      "output_state": { "name": "Output state" },
+      "battery_capacity": { "name": "Battery charge" },
+      "battery_voltage": { "name": "Battery voltage" },
+      "battery_runtime": { "name": "Battery runtime" },
+      "battery_state": { "name": "Battery state" },
+      "ups_state": { "name": "Status" },
+      "battery_replaced": { "name": "Battery date" },
+      "next_battery_replacement": { "name": "Next battery replacement" },
+      "output_voltage_setpoint": { "name": "Nominal output voltage" },
+      "frequency_mode": { "name": "Frequency mode" },
+      "utility_voltage_upper": { "name": "High voltage transfer" },
+      "utility_voltage_lower": { "name": "Low voltage transfer" },
+      "low_battery_threshold": { "name": "Low battery setpoint" },
+      "battery_test_period": { "name": "Battery test period" },
+      "energy_total": { "name": "Energy used" },
+      "co2_total": { "name": "CO2 emission" },
+      "last_event": { "name": "Last event" },
+      "warning_count": { "name": "Warning count" },
+      "runtime_estimate": { "name": "Runtime estimate" },
+      "runtime_calibration_date": { "name": "Runtime calibration date" },
+      "runtime_calibration_result": { "name": "Runtime calibration result" }
+    }
   }
 }

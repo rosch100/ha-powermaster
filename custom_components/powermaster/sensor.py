@@ -115,7 +115,7 @@ def _battery_replaced(spec: dict[str, Any]) -> str | None:
 _STATUS_SENSORS: tuple[PMSensorDescription, ...] = (
     PMSensorDescription(
         key="input_voltage",
-        name="Input voltage",
+        translation_key="input_voltage",
         value_fn=lambda d: _number(_first(d["status"]["input"]["voltages"])),
         native_unit_of_measurement=UnitOfElectricPotential.VOLT,
         device_class=SensorDeviceClass.VOLTAGE,
@@ -123,7 +123,7 @@ _STATUS_SENSORS: tuple[PMSensorDescription, ...] = (
     ),
     PMSensorDescription(
         key="input_frequency",
-        name="Input frequency",
+        translation_key="input_frequency",
         value_fn=lambda d: _number(_first(d["status"]["input"]["frequencies"])),
         native_unit_of_measurement=UnitOfFrequency.HERTZ,
         device_class=SensorDeviceClass.FREQUENCY,
@@ -131,13 +131,13 @@ _STATUS_SENSORS: tuple[PMSensorDescription, ...] = (
     ),
     PMSensorDescription(
         key="input_state",
-        name="Input state",
+        translation_key="input_state",
         value_fn=lambda d: d["status"]["input"]["stateText"],
         numeric=False,
     ),
     PMSensorDescription(
         key="output_voltage",
-        name="Output voltage",
+        translation_key="output_voltage",
         value_fn=lambda d: _number(_first(d["status"]["output"]["voltages"])),
         native_unit_of_measurement=UnitOfElectricPotential.VOLT,
         device_class=SensorDeviceClass.VOLTAGE,
@@ -145,7 +145,7 @@ _STATUS_SENSORS: tuple[PMSensorDescription, ...] = (
     ),
     PMSensorDescription(
         key="output_frequency",
-        name="Output frequency",
+        translation_key="output_frequency",
         value_fn=lambda d: _number(_first(d["status"]["output"]["frequencies"])),
         native_unit_of_measurement=UnitOfFrequency.HERTZ,
         device_class=SensorDeviceClass.FREQUENCY,
@@ -153,20 +153,20 @@ _STATUS_SENSORS: tuple[PMSensorDescription, ...] = (
     ),
     PMSensorDescription(
         key="output_load",
-        name="Load",
+        translation_key="output_load",
         value_fn=lambda d: _number(_first(d["status"]["output"]["loads"])),
         native_unit_of_measurement=PERCENTAGE,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     PMSensorDescription(
         key="output_state",
-        name="Output state",
+        translation_key="output_state",
         value_fn=lambda d: d["status"]["output"]["stateText"],
         numeric=False,
     ),
     PMSensorDescription(
         key="battery_capacity",
-        name="Battery charge",
+        translation_key="battery_capacity",
         value_fn=lambda d: _number(d["status"]["battery"]["capacity"]),
         native_unit_of_measurement=PERCENTAGE,
         device_class=SensorDeviceClass.BATTERY,
@@ -175,7 +175,7 @@ _STATUS_SENSORS: tuple[PMSensorDescription, ...] = (
     ),
     PMSensorDescription(
         key="battery_voltage",
-        name="Battery voltage",
+        translation_key="battery_voltage",
         value_fn=lambda d: _number(d["status"]["battery"]["voltage"]),
         native_unit_of_measurement=UnitOfElectricPotential.VOLT,
         device_class=SensorDeviceClass.VOLTAGE,
@@ -184,7 +184,7 @@ _STATUS_SENSORS: tuple[PMSensorDescription, ...] = (
     ),
     PMSensorDescription(
         key="battery_runtime",
-        name="Battery runtime",
+        translation_key="battery_runtime",
         value_fn=lambda d: d["status"]["battery"]["remainingRunTimeInSecs"],
         native_unit_of_measurement=UnitOfTime.SECONDS,
         device_class=SensorDeviceClass.DURATION,
@@ -193,13 +193,13 @@ _STATUS_SENSORS: tuple[PMSensorDescription, ...] = (
     ),
     PMSensorDescription(
         key="battery_state",
-        name="Battery state",
+        translation_key="battery_state",
         value_fn=lambda d: d["status"]["battery"]["stateText"],
         numeric=False,
     ),
     PMSensorDescription(
         key="ups_state",
-        name="Status",
+        translation_key="ups_state",
         value_fn=lambda d: d["status"]["system"]["stateText"],
         numeric=False,
     ),
@@ -208,7 +208,7 @@ _STATUS_SENSORS: tuple[PMSensorDescription, ...] = (
 _SPEC_SENSORS: tuple[PMSensorDescription, ...] = (
     PMSensorDescription(
         key="battery_replaced",
-        name="Battery date",
+        translation_key="battery_replaced",
         value_fn=lambda d: _battery_replaced(d["spec"]),
         numeric=False,
         entity_category=EntityCategory.DIAGNOSTIC,
@@ -216,7 +216,7 @@ _SPEC_SENSORS: tuple[PMSensorDescription, ...] = (
     ),
     PMSensorDescription(
         key="next_battery_replacement",
-        name="Next battery replacement",
+        translation_key="next_battery_replacement",
         value_fn=lambda d: _text_or_none(d["spec"]["nextReplacementDate"]),
         numeric=False,
         entity_category=EntityCategory.DIAGNOSTIC,
@@ -226,7 +226,7 @@ _SPEC_SENSORS: tuple[PMSensorDescription, ...] = (
 _CONFIG_SENSORS: tuple[PMSensorDescription, ...] = (
     PMSensorDescription(
         key="output_voltage_setpoint",
-        name="Nominal output voltage",
+        translation_key="output_voltage_setpoint",
         value_fn=lambda d: _number(
             d["configuration"]["suppliedPowerConfiguration"]["outputVolt"]
         ),
@@ -236,7 +236,7 @@ _CONFIG_SENSORS: tuple[PMSensorDescription, ...] = (
     ),
     PMSensorDescription(
         key="frequency_mode",
-        name="Frequency mode",
+        translation_key="frequency_mode",
         value_fn=lambda d: _text_or_none(
             d["configuration"]["suppliedPowerConfiguration"]["frequencyMode"]
         ),
@@ -245,7 +245,7 @@ _CONFIG_SENSORS: tuple[PMSensorDescription, ...] = (
     ),
     PMSensorDescription(
         key="utility_voltage_upper",
-        name="High voltage transfer",
+        translation_key="utility_voltage_upper",
         value_fn=lambda d: _number(
             d["configuration"]["powerFailureConditionConfiguration"][
                 "utilityVoltUpperBound"
@@ -257,7 +257,7 @@ _CONFIG_SENSORS: tuple[PMSensorDescription, ...] = (
     ),
     PMSensorDescription(
         key="utility_voltage_lower",
-        name="Low voltage transfer",
+        translation_key="utility_voltage_lower",
         value_fn=lambda d: _number(
             d["configuration"]["powerFailureConditionConfiguration"][
                 "utilityVoltLowerBound"
@@ -269,7 +269,7 @@ _CONFIG_SENSORS: tuple[PMSensorDescription, ...] = (
     ),
     PMSensorDescription(
         key="low_battery_threshold",
-        name="Low battery setpoint",
+        translation_key="low_battery_threshold",
         value_fn=lambda d: _number(
             d["configuration"]["batteryConfiguration"]["lowBatteryThreshold"]
         ),
@@ -279,7 +279,7 @@ _CONFIG_SENSORS: tuple[PMSensorDescription, ...] = (
     ),
     PMSensorDescription(
         key="battery_test_period",
-        name="Battery test period",
+        translation_key="battery_test_period",
         value_fn=lambda d: _number(
             d["configuration"]["batteryConfiguration"]["batteryTestPeriod"]
         ),
@@ -293,21 +293,21 @@ _CONFIG_SENSORS: tuple[PMSensorDescription, ...] = (
 _OTHER_SENSORS: tuple[PMSensorDescription, ...] = (
     PMSensorDescription(
         key="energy_total",
-        name="Energy used",
+        translation_key="energy_total",
         value_fn=lambda d: _number(d["energy"]["totalEnergyUse"]),
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         device_class=SensorDeviceClass.ENERGY,
     ),
     PMSensorDescription(
         key="co2_total",
-        name="CO2 emission",
+        translation_key="co2_total",
         value_fn=lambda d: _number(d["energy"]["totalCo2Emission"]),
         native_unit_of_measurement="kg",
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
     PMSensorDescription(
         key="last_event",
-        name="Last event",
+        translation_key="last_event",
         value_fn=lambda d: _text_or_none(
             (_first(d["events"]) or {}).get("description")
         ),
@@ -316,7 +316,7 @@ _OTHER_SENSORS: tuple[PMSensorDescription, ...] = (
     ),
     PMSensorDescription(
         key="warning_count",
-        name="Warning count",
+        translation_key="warning_count",
         value_fn=lambda d: len(d["summary"]["summaryWarningMsg"]),
         state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
@@ -326,7 +326,7 @@ _OTHER_SENSORS: tuple[PMSensorDescription, ...] = (
 _CALIBRATION_SENSORS: tuple[PMSensorDescription, ...] = (
     PMSensorDescription(
         key="runtime_estimate",
-        name="Runtime estimate",
+        translation_key="runtime_estimate",
         value_fn=lambda d: _runtime_seconds(d["calibration"]),
         native_unit_of_measurement=UnitOfTime.SECONDS,
         device_class=SensorDeviceClass.DURATION,
@@ -335,7 +335,7 @@ _CALIBRATION_SENSORS: tuple[PMSensorDescription, ...] = (
     ),
     PMSensorDescription(
         key="runtime_calibration_date",
-        name="Runtime calibration date",
+        translation_key="runtime_calibration_date",
         value_fn=lambda d: _text_or_none(d["calibration"]["date"]),
         numeric=False,
         entity_category=EntityCategory.DIAGNOSTIC,
@@ -343,7 +343,7 @@ _CALIBRATION_SENSORS: tuple[PMSensorDescription, ...] = (
     ),
     PMSensorDescription(
         key="runtime_calibration_result",
-        name="Runtime calibration result",
+        translation_key="runtime_calibration_result",
         value_fn=lambda d: _text_or_none(d["calibration"]["testResult"]),
         numeric=False,
         entity_category=EntityCategory.DIAGNOSTIC,
@@ -452,7 +452,6 @@ class PowerMasterSensor(CoordinatorEntity[PowerMasterCoordinator], SensorEntity)
         # Device "PowerMaster" + entity name "Input voltage" yields the entity ID
         # sensor.powermaster_input_voltage, as the YAML setup did before.
         self._attr_has_entity_name = True
-        self._attr_name = description.name
         self._attr_unique_id = f"powermaster_{host}_{description.key}"
         # As with the NUT integration: diagnostic values are disabled by default.
         self._attr_entity_registry_enabled_default = description.entity_category is None

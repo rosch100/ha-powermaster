@@ -1,6 +1,8 @@
 """Sensor value mapping against payloads shaped like the PowerMaster+ REST API."""
 
 import copy
+import json
+from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock
 
@@ -182,21 +184,24 @@ def test_battery_values_are_available_with_battery() -> None:
         assert _entity(key, data).available is True, key
 
 
-NUT_ALIGNED_NAMES = {
-    "ups_state": "Status",
-    "output_load": "Load",
-    "battery_capacity": "Battery charge",
-    "battery_replaced": "Battery date",
-    "output_voltage_setpoint": "Nominal output voltage",
-    "utility_voltage_upper": "High voltage transfer",
-    "utility_voltage_lower": "Low voltage transfer",
-    "low_battery_threshold": "Low battery setpoint",
-}
+TRANSLATIONS = (
+    Path(__file__).parents[1] / "custom_components" / "powermaster" / "translations"
+)
 
 
-def test_names_follow_nut_integration() -> None:
-    for key, name in NUT_ALIGNED_NAMES.items():
-        assert _entity(key, SAMPLE_DATA).name == name, key
+def _entity_names(language: str) -> dict[str, str]:
+    data = json.loads((TRANSLATIONS / f"{language}.json").read_text(encoding="utf-8"))
+    return {key: value["name"] for key, value in data["entity"]["sensor"].items()}
+
+
+def test_every_sensor_has_a_translated_name() -> None:
+    """Names come from strings.json, not from Python (entity-translations rule)."""
+    for language in ("en", "de"):
+        names = _entity_names(language)
+        for sensor in SENSORS:
+            assert sensor.translation_key == sensor.key, sensor.key
+            assert names.get(sensor.key), f"{language}: {sensor.key}"
+        assert set(names) == {sensor.key for sensor in SENSORS}, language
 
 
 def test_diagnostic_entities_are_disabled_by_default() -> None:
@@ -265,7 +270,8 @@ def test_entity_reports_value_and_unique_id() -> None:
     entity = _entity("input_voltage", SAMPLE_DATA)
     assert entity.native_value == pytest.approx(231.5)
     assert entity.unique_id == "powermaster_192.168.254.3_input_voltage"
-    assert entity.name == "Input voltage"
+    assert entity.translation_key == "input_voltage"
+    assert _entity_names("en")["input_voltage"] == "Input voltage"
 
 
 def test_entity_text_state() -> None:
