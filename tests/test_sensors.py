@@ -1,4 +1,4 @@
-"""Sensor value mapping against a payload shaped like rest/v1/ups/status."""
+"""Sensor value mapping against payloads shaped like the PowerMaster+ REST API."""
 
 from typing import Any
 from unittest.mock import MagicMock
@@ -8,8 +8,11 @@ from custom_components.powermaster.sensor import (
     SENSORS,
     PMSensorDescription,
     PowerMasterSensor,
+    _battery_replaced,
     _number,
+    _text_or_none,
 )
+from homeassistant.const import EntityCategory
 
 SAMPLE_STATUS: dict[str, Any] = {
     "communicationAvaiable": True,
@@ -36,17 +39,71 @@ SAMPLE_STATUS: dict[str, Any] = {
     "system": {"state": 0, "stateText": "Normal"},
 }
 
+SAMPLE_SPEC: dict[str, Any] = {
+    "upsModel": "500R",
+    "upsType": "Line Interactive",
+    "ratingPower": "500 VA / 300 W",
+    "ratingVolt": "230 V",
+    "ratingFreq": "45~55 Hz",
+    "maxCurrent": "2.1 Amp",
+    "hardwareVersion": "1.0.2",
+    "batteryReplacedYear": "2026",
+    "batteryReplacedMonth": "11",
+    "batteryReplacedDay": "30",
+    "nextReplacementDate": "---",
+}
+
+SAMPLE_DATA: dict[str, Any] = {
+    "status": SAMPLE_STATUS,
+    "spec": SAMPLE_SPEC,
+    "summary": {"summaryWarningMsg": ["Battery is not present."]},
+    "configuration": {
+        "suppliedPowerConfiguration": {"outputVolt": 230, "frequencyMode": "FOLLOWUP"},
+        "powerFailureConditionConfiguration": {
+            "utilityVoltUpperBound": 290,
+            "utilityVoltLowerBound": 165,
+        },
+        "batteryConfiguration": {
+            "lowBatteryThreshold": 10,
+            "batteryTestPeriod": 2419200,
+        },
+    },
+    "energy": {"totalEnergyUse": "0.04 kWh", "totalCo2Emission": "0.02 kgs"},
+    "events": [{"description": "Battery is not present, the UPS cannot provide."}],
+}
+
 EXPECTED: dict[str, Any] = {
     "input_voltage": 231.5,
     "input_frequency": 50.10,
+    "input_state": "Normal",
     "output_voltage": 233.7,
     "output_frequency": 50.10,
     "output_load": 11.0,
+    "output_state": "Normal",
     "battery_capacity": 89.0,
     "battery_voltage": 8.0,
     "battery_runtime": 2160,
     "battery_state": "Not Present",
     "ups_state": "Normal",
+    "ups_model": "500R",
+    "ups_type": "Line Interactive",
+    "rating_power": "500 VA / 300 W",
+    "rating_voltage": 230.0,
+    "rating_frequency": "45~55 Hz",
+    "max_current": 2.1,
+    "hardware_version": "1.0.2",
+    "battery_replaced": "2026-11-30",
+    "next_battery_replacement": None,
+    "output_voltage_setpoint": 230.0,
+    "frequency_mode": "FOLLOWUP",
+    "utility_voltage_upper": 290.0,
+    "utility_voltage_lower": 165.0,
+    "low_battery_threshold": 10.0,
+    "battery_test_period": 2419200,
+    "energy_total": 0.04,
+    "co2_total": 0.02,
+    "last_event": "Battery is not present, the UPS cannot provide.",
+    "warning_count": 1,
 }
 
 
@@ -56,13 +113,58 @@ def test_sensor_keys_are_unique() -> None:
 
 
 @pytest.mark.parametrize("sensor", SENSORS, ids=lambda s: s.key)
-def test_sensor_value_from_status(sensor: PMSensorDescription) -> None:
-    raw = sensor.value_fn(SAMPLE_STATUS)
+def test_sensor_value_from_data(sensor: PMSensorDescription) -> None:
+    raw = sensor.value_fn(SAMPLE_DATA)
     expected = EXPECTED[sensor.key]
     if sensor.numeric:
         assert _number(raw) == pytest.approx(expected)
     else:
         assert raw == expected
+
+
+def test_expected_covers_every_sensor() -> None:
+    assert set(EXPECTED) == {sensor.key for sensor in SENSORS}
+
+
+def test_diagnostic_sensors_are_marked() -> None:
+    spec_keys = {"ups_model", "rating_voltage", "frequency_mode", "warning_count"}
+    by_key = {sensor.key: sensor for sensor in SENSORS}
+    for key in spec_keys:
+        assert by_key[key].entity_category is EntityCategory.DIAGNOSTIC
+    assert by_key["input_voltage"].entity_category is None
+
+
+@pytest.mark.parametrize(
+    ("spec", "expected"),
+    [
+        (
+            {
+                "batteryReplacedYear": "2026",
+                "batteryReplacedMonth": "3",
+                "batteryReplacedDay": "7",
+            },
+            "2026-03-07",
+        ),
+        (
+            {
+                "batteryReplacedYear": None,
+                "batteryReplacedMonth": None,
+                "batteryReplacedDay": None,
+            },
+            None,
+        ),
+    ],
+)
+def test_battery_replaced(spec: dict[str, Any], expected: str | None) -> None:
+    assert _battery_replaced(spec) == expected
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [("---", None), ("", None), (None, None), ("  Line  ", "Line")],
+)
+def test_text_or_none(value: str | None, expected: str | None) -> None:
+    assert _text_or_none(value) == expected
 
 
 def _entity(key: str, data: dict[str, Any] | None) -> PowerMasterSensor:
@@ -73,14 +175,14 @@ def _entity(key: str, data: dict[str, Any] | None) -> PowerMasterSensor:
 
 
 def test_entity_reports_value_and_unique_id() -> None:
-    entity = _entity("input_voltage", SAMPLE_STATUS)
+    entity = _entity("input_voltage", SAMPLE_DATA)
     assert entity.native_value == pytest.approx(231.5)
     assert entity.unique_id == "powermaster_192.168.254.3_input_voltage"
     assert entity.name == "PowerMaster Input voltage"
 
 
 def test_entity_text_state() -> None:
-    assert _entity("battery_state", SAMPLE_STATUS).native_value == "Not Present"
+    assert _entity("battery_state", SAMPLE_DATA).native_value == "Not Present"
 
 
 def test_entity_unknown_without_data() -> None:

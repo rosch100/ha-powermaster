@@ -10,13 +10,18 @@ web UI does and reads the UPS status every 60 seconds.
 
 | Sensor | Unit |
 |---|---|
-| Input voltage / frequency | V / Hz |
-| Output voltage / frequency | V / Hz |
-| Output load | % |
-| Battery capacity / voltage | % / V |
-| Battery runtime | s |
-| Battery state (text) | |
+| Input voltage / frequency / state | V / Hz / text |
+| Output voltage / frequency / load / state | V / Hz / % / text |
+| Battery capacity / voltage / runtime / state | % / V / s / text |
 | UPS state (text) | |
+| UPS model, type, rated power, rated voltage / frequency, max. current, hardware version | text / V / A |
+| Battery replaced date, next battery replacement (text) | |
+| Output voltage setpoint, utility voltage limits, frequency mode | V / text |
+| Low battery threshold / battery test period | % / s |
+| Energy used / CO2 emission | kWh / kg |
+| Last event, warning count | text / count |
+
+Device information, configuration and warning sensors are diagnostic entities.
 
 ## Requirements
 

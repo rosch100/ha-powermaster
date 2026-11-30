@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 from custom_components.powermaster.sensor import (
+    ENDPOINTS,
     PowerMasterClient,
     _aes_decrypt,
     _aes_encrypt,
@@ -62,11 +63,14 @@ class FakePowerMaster:
         raise AssertionError(f"unexpected POST {url}")
 
     def get(self, url: str, **kwargs: Any) -> FakeResponse:
-        assert url.endswith("rest/v1/ups/status")
         assert kwargs["headers"]["Authorization"] == TOKEN
-        code = self._status_codes[self.status_calls]
-        self.status_calls += 1
-        return FakeResponse(code, json_body=STATUS)
+        path = url.split("/local/", 1)[1]
+        if path == ENDPOINTS["status"]:
+            code = self._status_codes[self.status_calls]
+            self.status_calls += 1
+            return FakeResponse(code, json_body=STATUS)
+        assert path in ENDPOINTS.values(), f"unexpected GET {path}"
+        return FakeResponse(200, json_body={})
 
 
 def _client(server: FakePowerMaster) -> PowerMasterClient:
@@ -75,9 +79,10 @@ def _client(server: FakePowerMaster) -> PowerMasterClient:
 
 async def test_login_encrypts_credentials_with_session_key() -> None:
     server = FakePowerMaster(status_codes=[200])
-    status = await _client(server).get_status()
+    data = await _client(server).get_data()
 
-    assert status == STATUS
+    assert data["status"] == STATUS
+    assert set(data) == set(ENDPOINTS)
     payload = server.login_payloads[0]
     assert _aes_decrypt(payload["userName"], SESSION_KEY) == "admin"
     assert _aes_decrypt(payload["password"], SESSION_KEY) == "s3cret!"
@@ -87,7 +92,7 @@ async def test_relogin_after_expired_token() -> None:
     server = FakePowerMaster(status_codes=[403, 200])
     client = _client(server)
 
-    assert await client.get_status() == STATUS
+    assert (await client.get_data())["status"] == STATUS
     assert len(server.login_payloads) == 2
     assert server.status_calls == 2
 
@@ -100,4 +105,4 @@ async def test_login_failure_raises_update_failed() -> None:
             return super().post(url, **kwargs)
 
     with pytest.raises(UpdateFailed, match="login failed: HTTP 401"):
-        await _client(RejectingServer(status_codes=[])).get_status()
+        await _client(RejectingServer(status_codes=[])).get_data()

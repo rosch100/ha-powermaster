@@ -1,7 +1,7 @@
 """PowerMaster+ UPS sensors.
 
 Logs in the same way as the PowerMaster+ web UI (AES-CBC challenge), then reads
-rest/v1/ups/status once per interval.
+the read-only REST endpoints listed in ENDPOINTS once per interval.
 """
 
 from __future__ import annotations
@@ -23,6 +23,7 @@ from homeassistant.components.sensor import (
     PLATFORM_SCHEMA,
     SensorDeviceClass,
     SensorEntity,
+    SensorEntityDescription,
     SensorStateClass,
 )
 from homeassistant.const import (
@@ -31,7 +32,10 @@ from homeassistant.const import (
     CONF_PORT,
     CONF_USERNAME,
     PERCENTAGE,
+    EntityCategory,
+    UnitOfElectricCurrent,
     UnitOfElectricPotential,
+    UnitOfEnergy,
     UnitOfFrequency,
     UnitOfTime,
 )
@@ -50,6 +54,16 @@ _LOGGER = logging.getLogger(__name__)
 
 SCAN_INTERVAL = timedelta(seconds=60)
 ALPHABET = string.ascii_letters + string.digits
+
+# Read-only endpoints. Keys are the names used inside the coordinator data.
+ENDPOINTS: dict[str, str] = {
+    "status": "rest/v1/ups/status",
+    "spec": "rest/v1/ups/spec",
+    "summary": "rest/v1/ups/summary",
+    "configuration": "rest/v1/ups/configuration/all",
+    "energy": "rest/v1/energyuse/metrics",
+    "events": "rest/v1/eventlogs/report/recent",
+}
 
 PLATFORM_SCHEMA = PLATFORM_SCHEMA.extend(
     {
@@ -87,7 +101,7 @@ def _number(value: Any) -> float | None:
 
 
 class PowerMasterClient:
-    """Login and status access for PowerMaster+."""
+    """Login and read access for PowerMaster+."""
 
     def __init__(
         self,
@@ -129,32 +143,31 @@ class PowerMasterClient:
             raise UpdateFailed("login returned no Authorization header")
         self._auth = auth
 
-    async def get_status(self) -> dict[str, Any]:
-        """Return rest/v1/ups/status, logging in again if the token expired."""
+    async def _get(self, path: str) -> Any:
+        """GET a JSON endpoint, logging in again if the token expired."""
         for attempt in range(2):
             if self._auth is None:
                 await self._login()
             async with self._session.get(
-                f"{self._base}rest/v1/ups/status",
+                f"{self._base}{path}",
                 headers={"Authorization": self._auth or ""},
             ) as resp:
                 if resp.status in (401, 403) and attempt == 0:
                     self._auth = None
                     continue
                 if resp.status != 200:
-                    raise UpdateFailed(f"status request failed: HTTP {resp.status}")
+                    raise UpdateFailed(f"{path} failed: HTTP {resp.status}")
                 return await resp.json()
-        raise UpdateFailed("status request failed after re-login")
+        raise UpdateFailed(f"{path} failed after re-login")
+
+    async def get_data(self) -> dict[str, Any]:
+        """Return all endpoints in ENDPOINTS, keyed by their names."""
+        return {name: await self._get(path) for name, path in ENDPOINTS.items()}
 
 
 @dataclass(frozen=True, kw_only=True)
-class PMSensorDescription:
-    key: str
-    name: str
+class PMSensorDescription(SensorEntityDescription):
     value_fn: Callable[[dict[str, Any]], Any]
-    native_unit: str | None = None
-    device_class: SensorDeviceClass | None = None
-    state_class: SensorStateClass | None = None
     numeric: bool = True
 
 
@@ -162,82 +175,288 @@ def _first(values: Any) -> Any:
     return values[0] if isinstance(values, list) and values else None
 
 
-SENSORS: tuple[PMSensorDescription, ...] = (
+def _text_or_none(value: Any) -> str | None:
+    """Return text values; placeholders such as '---' or empty strings become None."""
+    if value is None:
+        return None
+    text = str(value).strip()
+    return text if text and text != "---" else None
+
+
+def _battery_replaced(spec: dict[str, Any]) -> str | None:
+    year, month, day = (
+        spec.get("batteryReplacedYear"),
+        spec.get("batteryReplacedMonth"),
+        spec.get("batteryReplacedDay"),
+    )
+    if not (year and month and day):
+        return None
+    return f"{int(year):04d}-{int(month):02d}-{int(day):02d}"
+
+
+_STATUS_SENSORS: tuple[PMSensorDescription, ...] = (
     PMSensorDescription(
         key="input_voltage",
         name="Input voltage",
-        value_fn=lambda d: _number(_first(d["input"]["voltages"])),
-        native_unit=UnitOfElectricPotential.VOLT,
+        value_fn=lambda d: _number(_first(d["status"]["input"]["voltages"])),
+        native_unit_of_measurement=UnitOfElectricPotential.VOLT,
         device_class=SensorDeviceClass.VOLTAGE,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     PMSensorDescription(
         key="input_frequency",
         name="Input frequency",
-        value_fn=lambda d: _number(_first(d["input"]["frequencies"])),
-        native_unit=UnitOfFrequency.HERTZ,
+        value_fn=lambda d: _number(_first(d["status"]["input"]["frequencies"])),
+        native_unit_of_measurement=UnitOfFrequency.HERTZ,
         device_class=SensorDeviceClass.FREQUENCY,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     PMSensorDescription(
+        key="input_state",
+        name="Input state",
+        value_fn=lambda d: d["status"]["input"]["stateText"],
+        numeric=False,
+    ),
+    PMSensorDescription(
         key="output_voltage",
         name="Output voltage",
-        value_fn=lambda d: _number(_first(d["output"]["voltages"])),
-        native_unit=UnitOfElectricPotential.VOLT,
+        value_fn=lambda d: _number(_first(d["status"]["output"]["voltages"])),
+        native_unit_of_measurement=UnitOfElectricPotential.VOLT,
         device_class=SensorDeviceClass.VOLTAGE,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     PMSensorDescription(
         key="output_frequency",
         name="Output frequency",
-        value_fn=lambda d: _number(_first(d["output"]["frequencies"])),
-        native_unit=UnitOfFrequency.HERTZ,
+        value_fn=lambda d: _number(_first(d["status"]["output"]["frequencies"])),
+        native_unit_of_measurement=UnitOfFrequency.HERTZ,
         device_class=SensorDeviceClass.FREQUENCY,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     PMSensorDescription(
         key="output_load",
         name="Output load",
-        value_fn=lambda d: _number(_first(d["output"]["loads"])),
-        native_unit=PERCENTAGE,
+        value_fn=lambda d: _number(_first(d["status"]["output"]["loads"])),
+        native_unit_of_measurement=PERCENTAGE,
         state_class=SensorStateClass.MEASUREMENT,
+    ),
+    PMSensorDescription(
+        key="output_state",
+        name="Output state",
+        value_fn=lambda d: d["status"]["output"]["stateText"],
+        numeric=False,
     ),
     PMSensorDescription(
         key="battery_capacity",
         name="Battery capacity",
-        value_fn=lambda d: _number(d["battery"]["capacity"]),
-        native_unit=PERCENTAGE,
+        value_fn=lambda d: _number(d["status"]["battery"]["capacity"]),
+        native_unit_of_measurement=PERCENTAGE,
         device_class=SensorDeviceClass.BATTERY,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     PMSensorDescription(
         key="battery_voltage",
         name="Battery voltage",
-        value_fn=lambda d: _number(d["battery"]["voltage"]),
-        native_unit=UnitOfElectricPotential.VOLT,
+        value_fn=lambda d: _number(d["status"]["battery"]["voltage"]),
+        native_unit_of_measurement=UnitOfElectricPotential.VOLT,
         device_class=SensorDeviceClass.VOLTAGE,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     PMSensorDescription(
         key="battery_runtime",
         name="Battery runtime",
-        value_fn=lambda d: d["battery"]["remainingRunTimeInSecs"],
-        native_unit=UnitOfTime.SECONDS,
+        value_fn=lambda d: d["status"]["battery"]["remainingRunTimeInSecs"],
+        native_unit_of_measurement=UnitOfTime.SECONDS,
         device_class=SensorDeviceClass.DURATION,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     PMSensorDescription(
         key="battery_state",
         name="Battery state",
-        value_fn=lambda d: d["battery"]["stateText"],
+        value_fn=lambda d: d["status"]["battery"]["stateText"],
         numeric=False,
     ),
     PMSensorDescription(
         key="ups_state",
         name="UPS state",
-        value_fn=lambda d: d["system"]["stateText"],
+        value_fn=lambda d: d["status"]["system"]["stateText"],
         numeric=False,
     ),
+)
+
+_SPEC_SENSORS: tuple[PMSensorDescription, ...] = (
+    PMSensorDescription(
+        key="ups_model",
+        name="UPS model",
+        value_fn=lambda d: _text_or_none(d["spec"]["upsModel"]),
+        numeric=False,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    PMSensorDescription(
+        key="ups_type",
+        name="UPS type",
+        value_fn=lambda d: _text_or_none(d["spec"]["upsType"]),
+        numeric=False,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    PMSensorDescription(
+        key="rating_power",
+        name="Rated power",
+        value_fn=lambda d: _text_or_none(d["spec"]["ratingPower"]),
+        numeric=False,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    PMSensorDescription(
+        key="rating_voltage",
+        name="Rated voltage",
+        value_fn=lambda d: _number(d["spec"]["ratingVolt"]),
+        native_unit_of_measurement=UnitOfElectricPotential.VOLT,
+        device_class=SensorDeviceClass.VOLTAGE,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    PMSensorDescription(
+        key="rating_frequency",
+        name="Rated frequency",
+        value_fn=lambda d: _text_or_none(d["spec"]["ratingFreq"]),
+        numeric=False,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    PMSensorDescription(
+        key="max_current",
+        name="Maximum current",
+        value_fn=lambda d: _number(d["spec"]["maxCurrent"]),
+        native_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
+        device_class=SensorDeviceClass.CURRENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    PMSensorDescription(
+        key="hardware_version",
+        name="Hardware version",
+        value_fn=lambda d: _text_or_none(d["spec"]["hardwareVersion"]),
+        numeric=False,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    PMSensorDescription(
+        key="battery_replaced",
+        name="Battery replaced",
+        value_fn=lambda d: _battery_replaced(d["spec"]),
+        numeric=False,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    PMSensorDescription(
+        key="next_battery_replacement",
+        name="Next battery replacement",
+        value_fn=lambda d: _text_or_none(d["spec"]["nextReplacementDate"]),
+        numeric=False,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+)
+
+_CONFIG_SENSORS: tuple[PMSensorDescription, ...] = (
+    PMSensorDescription(
+        key="output_voltage_setpoint",
+        name="Output voltage setpoint",
+        value_fn=lambda d: _number(
+            d["configuration"]["suppliedPowerConfiguration"]["outputVolt"]
+        ),
+        native_unit_of_measurement=UnitOfElectricPotential.VOLT,
+        device_class=SensorDeviceClass.VOLTAGE,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    PMSensorDescription(
+        key="frequency_mode",
+        name="Frequency mode",
+        value_fn=lambda d: _text_or_none(
+            d["configuration"]["suppliedPowerConfiguration"]["frequencyMode"]
+        ),
+        numeric=False,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    PMSensorDescription(
+        key="utility_voltage_upper",
+        name="Utility voltage upper limit",
+        value_fn=lambda d: _number(
+            d["configuration"]["powerFailureConditionConfiguration"][
+                "utilityVoltUpperBound"
+            ]
+        ),
+        native_unit_of_measurement=UnitOfElectricPotential.VOLT,
+        device_class=SensorDeviceClass.VOLTAGE,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    PMSensorDescription(
+        key="utility_voltage_lower",
+        name="Utility voltage lower limit",
+        value_fn=lambda d: _number(
+            d["configuration"]["powerFailureConditionConfiguration"][
+                "utilityVoltLowerBound"
+            ]
+        ),
+        native_unit_of_measurement=UnitOfElectricPotential.VOLT,
+        device_class=SensorDeviceClass.VOLTAGE,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    PMSensorDescription(
+        key="low_battery_threshold",
+        name="Low battery threshold",
+        value_fn=lambda d: _number(
+            d["configuration"]["batteryConfiguration"]["lowBatteryThreshold"]
+        ),
+        native_unit_of_measurement=PERCENTAGE,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    PMSensorDescription(
+        key="battery_test_period",
+        name="Battery test period",
+        value_fn=lambda d: _number(
+            d["configuration"]["batteryConfiguration"]["batteryTestPeriod"]
+        ),
+        native_unit_of_measurement=UnitOfTime.SECONDS,
+        device_class=SensorDeviceClass.DURATION,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+)
+
+_OTHER_SENSORS: tuple[PMSensorDescription, ...] = (
+    PMSensorDescription(
+        key="energy_total",
+        name="Energy used",
+        value_fn=lambda d: _number(d["energy"]["totalEnergyUse"]),
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL,
+    ),
+    PMSensorDescription(
+        key="co2_total",
+        name="CO2 emission",
+        value_fn=lambda d: _number(d["energy"]["totalCo2Emission"]),
+        native_unit_of_measurement="kg",
+        state_class=SensorStateClass.TOTAL,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    PMSensorDescription(
+        key="last_event",
+        name="Last event",
+        value_fn=lambda d: _text_or_none(
+            (_first(d["events"]) or {}).get("description")
+        ),
+        numeric=False,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    PMSensorDescription(
+        key="warning_count",
+        name="Warning count",
+        value_fn=lambda d: len(d["summary"]["summaryWarningMsg"]),
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+)
+
+SENSORS: tuple[PMSensorDescription, ...] = (
+    *_STATUS_SENSORS,
+    *_SPEC_SENSORS,
+    *_CONFIG_SENSORS,
+    *_OTHER_SENSORS,
 )
 
 
@@ -257,7 +476,7 @@ async def async_setup_platform(
 
     async def _async_update() -> dict[str, Any]:
         try:
-            return await client.get_status()
+            return await client.get_data()
         except (aiohttp.ClientError, TimeoutError) as err:
             raise UpdateFailed(f"PowerMaster+ not reachable: {err}") from err
 
@@ -292,9 +511,6 @@ class PowerMasterSensor(CoordinatorEntity[DataUpdateCoordinator], SensorEntity):
         self.entity_description = description
         self._attr_name = f"PowerMaster {description.name}"
         self._attr_unique_id = f"powermaster_{host}_{description.key}"
-        self._attr_native_unit_of_measurement = description.native_unit
-        self._attr_device_class = description.device_class
-        self._attr_state_class = description.state_class
 
     @property
     def native_value(self) -> Any:

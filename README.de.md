@@ -9,13 +9,18 @@ Die Integration meldet sich wie die Weboberfläche am lokalen PowerMaster+-Diens
 
 | Sensor | Einheit |
 |---|---|
-| Eingangsspannung / -frequenz | V / Hz |
-| Ausgangsspannung / -frequenz | V / Hz |
-| Ausgangslast | % |
-| Batteriekapazität / -spannung | % / V |
-| Batterielaufzeit | s |
-| Batteriestatus (Text) | |
+| Eingangsspannung / -frequenz / -status | V / Hz / Text |
+| Ausgangsspannung / -frequenz / -last / -status | V / Hz / % / Text |
+| Batteriekapazität / -spannung / -laufzeit / -status | % / V / s / Text |
 | USV-Status (Text) | |
+| USV-Modell, -Typ, Nennleistung, Nennspannung / -frequenz, max. Strom, Hardwareversion | Text / V / A |
+| Datum des letzten Batteriewechsels, nächster Batteriewechsel (Text) | |
+| Ausgangsspannung (Sollwert), Grenzen der Netzspannung, Frequenzmodus | V / Text |
+| Schwelle für niedrige Batterie / Batterietestintervall | % / s |
+| Verbrauchte Energie / CO2-Emission | kWh / kg |
+| Letztes Ereignis, Anzahl Warnungen | Text / Anzahl |
+
+Geräteinformationen, Konfiguration und Warnungen sind Diagnose-Entitäten.
 
 ## Voraussetzungen
 
