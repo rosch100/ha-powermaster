@@ -199,3 +199,23 @@ async def test_failed_unload_is_reported(
     assert not await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.FAILED_UNLOAD
+
+
+async def test_failed_unload_is_reported_with_reason(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    fake_api: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, unique_id="192.168.254.3", data=ENTRY_DATA)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    async def _refuse_unload(*args: Any, **kwargs: Any) -> bool:
+        return False
+
+    monkeypatch.setattr(hass.config_entries, "async_unload_platforms", _refuse_unload)
+
+    assert not await hass.config_entries.async_unload(entry.entry_id)
+    assert entry.state is ConfigEntryState.FAILED_UNLOAD
