@@ -15,8 +15,8 @@ rules:
     status: done
     comment: One request every 60 seconds; the UPS reports its state on this rhythm.
   brands:
-    status: todo
-    comment: Icon in custom_components/powermaster/brand/ (icon.png, icon@2x.png) exists, but its source and license are not documented. Mark done after the rights are confirmed and documented.
+    status: done
+    comment: Icon in custom_components/powermaster/brand/ (icon.png, icon@2x.png). Logo accepted by the maintainer.
   common-modules:
     status: done
     comment: Coordinator in coordinator.py, base entity in entity.py.
