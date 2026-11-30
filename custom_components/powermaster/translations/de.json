@@ -121,6 +121,17 @@
       },
       "runtime_calibration_result": {
         "name": "Ergebnis der Kalibrierung"
+      },
+      "recommended_shutdown_time": {
+        "name": "Empfohlene Herunterfahrzeit"
+      },
+      "battery_reserve": {
+        "name": "Geschätzte Akku-Reserve"
+      }
+    },
+    "button": {
+      "run_command_test": {
+        "name": "Befehlstest ausführen"
       }
     }
   },
@@ -133,6 +144,37 @@
     },
     "unload_failed": {
       "message": "PowerMaster+ konnte nicht entladen werden. Details stehen im Home-Assistant-Protokoll."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Automatische Herunterfahr-Einstellungen",
+        "data": {
+          "safety_margin_seconds": "Sicherheitszuschlag (Sekunden)",
+          "assumed_os_shutdown_seconds": "Angenommene Zeit für das Herunterfahren des Betriebssystems",
+          "turn_off_ups_after_os_shutdown": "USV nach dem Herunterfahren des Betriebssystems abschalten",
+          "command_file": "Befehlsskript"
+        },
+        "data_description": {
+          "safety_margin_seconds": "Wird zur angenommenen Herunterfahrzeit addiert. Standard: 180 Sekunden.",
+          "assumed_os_shutdown_seconds": "Dauer des Herunterfahrens des Betriebssystems, solange noch kein Messwert vorliegt. Standard: 180 Sekunden.",
+          "turn_off_ups_after_os_shutdown": "USV nach dem Herunterfahren des Betriebssystems abschalten. Entspricht der Einstellung auf der PowerMaster+-Seite.",
+          "command_file": "Befehlsskript, das der Button für den Befehlstest ausführt. Standard: default."
+        }
+      }
+    }
+  },
+  "services": {
+    "apply_recommended_shutdown_settings": {
+      "name": "Empfohlene Herunterfahr-Einstellungen übernehmen",
+      "description": "Schreibt die berechneten Einstellungen für das Herunterfahren nach Prüfung der aktuellen Werte auf die USV.",
+      "fields": {
+        "entry_id": {
+          "name": "Konfigurationseintrag",
+          "description": "Der Eintrag der Integration, dessen USV die Herunterfahr-Einstellungen erhält."
+        }
+      }
     }
   }
 }

@@ -1,6 +1,6 @@
 # PowerMaster+ for Home Assistant
 
-Read-only sensors for PowerWalker UPS devices managed by **PowerMaster+ Local**.
+Sensors for PowerWalker UPS devices managed by **PowerMaster+ Local**, plus an optional automatic configuration of the shutdown time.
 The integration logs in to the local PowerMaster+ web service the same way the
 web UI does and reads the UPS status every 60 seconds.
 
@@ -32,7 +32,7 @@ Not included: changing UPS settings. The integration only reads them.
 ## Setup
 
 1. Open **Settings → Devices & services → Add integration** and choose **PowerMaster+**.
-2. Enter the host (for example `192.168.254.3`), the port (`3052`), and an administrator account of PowerMaster+.
+2. Enter the host (for example `192.168.254.3`), the port (`3052`), and the username and password of a PowerMaster+ administrator account.
 
 If the login fails later (for example after a password change), Home Assistant asks for the new password. Port, username and password can be changed later with **Reconfigure** on the entry.
 
@@ -55,9 +55,29 @@ If the login fails later (for example after a password change), Home Assistant a
 - PowerMaster+ offers no read-only account. Use a strong password and do not reuse it.
 - Communication is plain HTTP inside the local network, as provided by PowerMaster+.
 
+## Automatic shutdown settings
+
+The integration calculates the recommended shutdown time from the assumed time for the operating system to shut down and the safety margin (options). The time is rounded up to the next PowerMaster+ choice.
+
+- **Recommended shutdown time** (sensor): value for the setting "Required shutdown time".
+- **Estimated battery reserve** (sensor): runtime that is expected to remain when the battery is critically low, based on the last calibration. PowerMaster+ starts the OS shutdown at this stage at the latest (event "Battery capacity is critically low"). The estimate assumes that the runtime falls linearly with the charge level. The actual reserve can be shorter.
+- Service `apply_recommended_shutdown_settings`: writes the recommended shutdown time and the option "Switch off the UPS after the OS shutdown", reads the settings back to check that PowerMaster+ stored them, and refreshes the readings first. It writes nothing when the reserve is too short or no calibration exists. Start a calibration in PowerMaster+. Only administrators can call it. If the settings were sent but cannot be read back, the service reports that the result is unverified; check the settings in the PowerMaster+ web UI.
+- Button "Run command test": runs the command script set in the options once. The script can shut the host down, so the button is disabled by default.
+
+## Options
+
+Open the entry and choose **Configure** to change the defaults of the automatic shutdown settings:
+
+- **Safety margin (seconds)**: added to the assumed OS shutdown time. Default: 180 s. Maximum: 1800 s.
+- **Assumed OS shutdown time**: shutdown time of the operating system until a measured value exists. Default: 180 s. Choices: 60, 120, 180, 300, 600, 900, 1200, 1500, 1800 s.
+- **Switch off the UPS after the OS shutdown**: same setting as on the PowerMaster+ page. Default: on.
+- **Command script**: the script that the command test button runs. Default: `default`.
+
+A changed option takes effect at once: the recommended shutdown time is calculated again.
+
 ## Limitations
 
-- Sensors only; no control commands.
+- Writes only shutdown settings, and only when you call the service `apply_recommended_shutdown_settings` or press the command test button. No other control commands.
 - The login protocol is reverse-engineered from the PowerMaster+ web UI and may change with a PowerMaster+ update.
 
 ## Supported devices

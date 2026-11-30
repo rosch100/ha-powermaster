@@ -2,7 +2,7 @@
 
 import pytest
 from custom_components.powermaster.client import _aes_decrypt, _aes_encrypt
-from custom_components.powermaster.sensor import _number
+from custom_components.powermaster.values import number_from_text
 
 # Known answer, produced with Node.js crypto (aes-128-cbc, key == iv).
 KEY = "0123456789abcdef"
@@ -30,4 +30,4 @@ def test_decrypt_inverts_encrypt(text: str) -> None:
     ],
 )
 def test_number_extracts_first_value(raw: str | None, expected: float | None) -> None:
-    assert _number(raw) == expected
+    assert number_from_text(raw) == expected

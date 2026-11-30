@@ -8,14 +8,16 @@ from unittest.mock import MagicMock
 
 import pytest
 from custom_components.powermaster.const import DOMAIN
+from custom_components.powermaster.device import text_or_none
 from custom_components.powermaster.sensor import (
     SENSORS,
     PMSensorDescription,
     PowerMasterSensor,
     _battery_replaced,
-    _number,
-    _runtime_seconds,
-    _text_or_none,
+)
+from custom_components.powermaster.values import (
+    calibrated_runtime_seconds,
+    number_from_text,
 )
 from homeassistant.const import EntityCategory
 from homeassistant.helpers.device_registry import DeviceInfo
@@ -84,6 +86,12 @@ SAMPLE_DATA: dict[str, Any] = {
         "testResult": "NONE",
     },
     "events": [{"description": "Battery is not present, the UPS cannot provide."}],
+    # Calculated by shutdown_recommendation from the values above (no battery installed).
+    "recommendation": {
+        "shutdown_time": 600,
+        "battery_reserve": None,
+        "problem": "No battery is installed in the UPS",
+    },
 }
 
 EXPECTED: dict[str, Any] = {
@@ -114,12 +122,14 @@ EXPECTED: dict[str, Any] = {
     "runtime_estimate": 3900,
     "runtime_calibration_date": "2026-11-30 16:00",
     "runtime_calibration_result": "NONE",
+    "recommended_shutdown_time": 600,
+    "battery_reserve": None,
 }
 
 
 def test_runtime_estimate_is_none_before_first_run() -> None:
     no_run = {"runtimeHour": 0, "runtimeMinute": 0, "date": None, "testResult": "NONE"}
-    assert _runtime_seconds(no_run) is None
+    assert calibrated_runtime_seconds(no_run) is None
 
 
 def test_sensor_keys_are_unique() -> None:
@@ -132,7 +142,7 @@ def test_sensor_value_from_data(sensor: PMSensorDescription) -> None:
     raw = sensor.value_fn(SAMPLE_DATA)
     expected = EXPECTED[sensor.key]
     if sensor.numeric:
-        assert _number(raw) == pytest.approx(expected)
+        assert number_from_text(raw) == pytest.approx(expected)
     else:
         assert raw == expected
 
@@ -166,6 +176,7 @@ BATTERY_KEYS = {
     "runtime_estimate",
     "runtime_calibration_date",
     "runtime_calibration_result",
+    "battery_reserve",
 }
 
 
@@ -268,7 +279,7 @@ def test_battery_replaced(spec: dict[str, Any], expected: str | None) -> None:
     [("---", None), ("", None), (None, None), ("  Line  ", "Line")],
 )
 def test_text_or_none(value: str | None, expected: str | None) -> None:
-    assert _text_or_none(value) == expected
+    assert text_or_none(value) == expected
 
 
 def _entity(key: str, data: dict[str, Any] | None) -> PowerMasterSensor:

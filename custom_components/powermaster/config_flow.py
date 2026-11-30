@@ -7,14 +7,29 @@ from typing import Any
 
 import aiohttp
 import voluptuous as vol
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlow,
+)
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .client import PowerMasterAuthError, PowerMasterClient, PowerMasterError, base_url
-from .const import DEFAULT_PORT, DOMAIN
+from .const import (
+    CONF_ASSUMED_OS_SHUTDOWN,
+    CONF_COMMAND_FILE,
+    CONF_SAFETY_MARGIN,
+    CONF_TURN_OFF_UPS,
+    DEFAULT_PORT,
+    DOMAIN,
+    options_with_defaults,
+)
+from .shutdown_recommendation import OS_SHUTDOWN_CHOICES
 
 USER_SCHEMA = vol.Schema(
     {
@@ -33,6 +48,32 @@ RECONFIGURE_SCHEMA = vol.Schema(
         vol.Optional(CONF_PORT, default=DEFAULT_PORT): cv.port,
         vol.Required(CONF_USERNAME): cv.string,
         vol.Required(CONF_PASSWORD): cv.string,
+    }
+)
+
+
+_OS_SHUTDOWN_OPTIONS = [
+    selector.SelectOptionDict(value=str(choice), label=f"{choice // 60} min")
+    for choice in OS_SHUTDOWN_CHOICES
+]
+
+OPTIONS_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_SAFETY_MARGIN): vol.All(
+            vol.Coerce(int), vol.Range(min=0, max=OS_SHUTDOWN_CHOICES[-1])
+        ),
+        vol.Required(CONF_ASSUMED_OS_SHUTDOWN): vol.All(
+            selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=_OS_SHUTDOWN_OPTIONS,
+                    mode=selector.SelectSelectorMode.DROPDOWN,
+                )
+            ),
+            vol.Coerce(int),
+            vol.In(OS_SHUTDOWN_CHOICES),
+        ),
+        vol.Required(CONF_TURN_OFF_UPS): cv.boolean,
+        vol.Required(CONF_COMMAND_FILE): cv.string,
     }
 )
 
@@ -60,6 +101,14 @@ class PowerMasterConfigFlow(ConfigFlow, domain=DOMAIN):
     """Set up PowerMaster+ from the UI."""
 
     VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(
+        config_entry: ConfigEntry,
+    ) -> PowerMasterOptionsFlow:
+        """Return the options flow for the automatic shutdown settings."""
+        return PowerMasterOptionsFlow()
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -122,4 +171,27 @@ class PowerMasterConfigFlow(ConfigFlow, domain=DOMAIN):
             data_schema=REAUTH_SCHEMA,
             description_placeholders={CONF_HOST: entry.data[CONF_HOST]},
             errors=errors,
+        )
+
+
+def _suggested_options(options: Any) -> dict[str, Any]:
+    """Options as form suggestions; the dropdown values are text, so the shutdown time is a str."""
+    values = options_with_defaults(options)
+    return {**values, CONF_ASSUMED_OS_SHUTDOWN: str(values[CONF_ASSUMED_OS_SHUTDOWN])}
+
+
+class PowerMasterOptionsFlow(OptionsFlow):
+    """Change the defaults of the automatic shutdown settings."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Show and store the options."""
+        if user_input is not None:
+            return self.async_create_entry(data=user_input)
+        return self.async_show_form(
+            step_id="init",
+            data_schema=self.add_suggested_values_to_schema(
+                OPTIONS_SCHEMA, _suggested_options(self.config_entry.options)
+            ),
         )

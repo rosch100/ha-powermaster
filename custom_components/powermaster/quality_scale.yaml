@@ -73,8 +73,8 @@ rules:
     status: done
     comment: Covered by test_entry_can_be_unloaded_and_reloaded.
   docs-configuration-parameters:
-    status: exempt
-    comment: No options flow.
+    status: done
+    comment: README section Options lists every option with its default.
   docs-installation-parameters:
     status: done
     comment: README Setup lists every field of the setup form.

@@ -1,20 +1,33 @@
-"""PowerMaster+ REST client: AES challenge login and read-only GET requests.
+"""PowerMaster+ REST client: AES challenge login, reads and the explicit shutdown writes.
 
 Logs in the same way as the PowerMaster+ web UI and reads the endpoints listed
-in ENDPOINTS. No write requests are sent.
+in ENDPOINTS. Writes happen only through `async_apply_shutdown_settings` and
+`async_run_command_test`, which the user starts with a service call or a button.
 """
 
 from __future__ import annotations
 
+import asyncio
+import functools
+import json
 import random
 import string
-from typing import Any
+from collections.abc import Awaitable, Callable
+from typing import Any, Concatenate
 
 import aiohttp
 from cryptography.hazmat.primitives import padding
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
-# Read-only endpoints. Keys are the names used inside the coordinator data.
+from .shutdown_settings import ShutdownValues, build_payload, check_stored
+
+SHUTDOWN_SETTINGS_PATH = "rest/v1/shutdown/settings"
+COMMAND_TEST_PATH = "rest/v1/advanced/command/test"
+# Value of "eventStage" in the command test request. Taken from the request the
+# PowerMaster+ web UI sends; this integration has not verified its meaning on a device.
+COMMAND_TEST_EVENT_STAGE = 0
+
+# Endpoints read on every update. Keys are the names used inside the coordinator data.
 ENDPOINTS: dict[str, str] = {
     "status": "rest/v1/ups/status",
     "spec": "rest/v1/ups/spec",
@@ -23,6 +36,7 @@ ENDPOINTS: dict[str, str] = {
     "energy": "rest/v1/energyuse/metrics",
     "events": "rest/v1/eventlogs/report/recent",
     "calibration": "rest/v1/diagnostic/runtime_calibration",
+    "shutdown": SHUTDOWN_SETTINGS_PATH,
 }
 
 ALPHABET = string.ascii_letters + string.digits
@@ -34,6 +48,45 @@ class PowerMasterError(Exception):
 
 class PowerMasterAuthError(PowerMasterError):
     """PowerMaster+ rejected the login."""
+
+
+class PowerMasterUnverifiedError(PowerMasterError):
+    """Settings were sent, but reading them back failed, so the result is unknown."""
+
+
+def _json_body(path: str, text: str) -> Any:
+    """Parse the JSON body of one response; a body that is not JSON is a protocol error."""
+    try:
+        return json.loads(text)
+    except ValueError as err:
+        raise PowerMasterError(f"{path} returned no valid JSON") from err
+
+
+def _settings_object(body: Any) -> dict[str, Any]:
+    """Return the shutdown settings object; anything else is a protocol error."""
+    if not isinstance(body, dict):
+        raise PowerMasterError("shutdown settings have an unexpected format")
+    return body
+
+
+def _serialized[**P, T](
+    method: Callable[Concatenate[PowerMasterClient, P], Awaitable[T]],
+) -> Callable[Concatenate[PowerMasterClient, P], Awaitable[T]]:
+    """Run one client operation at a time and report transport errors as PowerMasterError.
+
+    Polls, the service and the command test button share one login token. Overlapping
+    logins would invalidate each other's token.
+    """
+
+    @functools.wraps(method)
+    async def wrapper(self: PowerMasterClient, *args: P.args, **kwargs: P.kwargs) -> T:
+        async with self._lock:
+            try:
+                return await method(self, *args, **kwargs)
+            except (aiohttp.ClientError, TimeoutError) as err:
+                raise PowerMasterError(f"PowerMaster+ not reachable: {err}") from err
+
+    return wrapper
 
 
 def base_url(host: str, port: int) -> str:
@@ -73,6 +126,7 @@ class PowerMasterClient:
         self._username = username
         self._password = password
         self._auth: str | None = None
+        self._lock = asyncio.Lock()
 
     async def _login(self) -> None:
         challenge = "".join(random.choice(ALPHABET) for _ in range(16))
@@ -103,6 +157,7 @@ class PowerMasterClient:
             raise PowerMasterError("login returned no Authorization header")
         self._auth = auth
 
+    @_serialized
     async def async_validate(self) -> None:
         """Check that the credentials work (used by the config flow)."""
         await self._login()
@@ -115,7 +170,7 @@ class PowerMasterClient:
         ) as resp:
             if resp.status != 200:
                 return resp.status, None
-            return resp.status, await resp.json()
+            return resp.status, _json_body(path, await resp.text())
 
     async def _get(self, path: str) -> Any:
         """GET a JSON endpoint, logging in again once if the token expired."""
@@ -130,6 +185,101 @@ class PowerMasterClient:
             raise PowerMasterError(f"{path} failed: HTTP {status}")
         return body
 
+    async def _post_once(self, path: str, body: Any) -> tuple[int, Any]:
+        """Return the HTTP status and, on success, the JSON reply (None when empty)."""
+        async with self._session.post(
+            f"{self._base}{path}",
+            json=body,
+            headers={"Authorization": self._auth or ""},
+        ) as resp:
+            if resp.status != 200:
+                return resp.status, None
+            text = await resp.text()
+            return resp.status, _json_body(path, text) if text.strip() else None
+
+    async def _post(self, path: str, body: Any) -> Any:
+        """POST a JSON body, logging in again once if the token expired.
+
+        Callers read a value first, which logs in; a missing token is a rejected
+        request and triggers the same single re-login.
+        """
+        status, reply = await self._post_once(path, body)
+        if status in (401, 403):
+            self._auth = None
+            await self._login()
+            status, reply = await self._post_once(path, body)
+        if status != 200:
+            raise PowerMasterError(f"{path} failed: HTTP {status}")
+        return reply
+
+    @_serialized
+    async def async_apply_shutdown_settings(self, values: ShutdownValues) -> None:
+        """Write the shutdown settings and check that PowerMaster+ stored them.
+
+        Sends the complete settings object as the web UI does, with only the given
+        values changed, and reads it again afterwards.
+        """
+        current = _settings_object(await self._get(SHUTDOWN_SETTINGS_PATH))
+        # A failed request does not show whether PowerMaster+ stored the values, so the
+        # settings are read in every case below and decide.
+        post_failure: PowerMasterError | None = None
+        try:
+            await self._post(SHUTDOWN_SETTINGS_PATH, build_payload(current, values))
+        except (PowerMasterError, aiohttp.ClientError, TimeoutError) as err:
+            post_failure = err
+        try:
+            stored = _settings_object(await self._get(SHUTDOWN_SETTINGS_PATH))
+        except (PowerMasterError, aiohttp.ClientError, TimeoutError) as err:
+            raise PowerMasterUnverifiedError(
+                f"the settings were sent, but reading them back failed: {err}"
+            ) from err
+        mismatched = check_stored(stored, values)
+        if mismatched:
+            if post_failure is not None:
+                raise PowerMasterError(
+                    f"PowerMaster+ did not accept the settings ({post_failure}); "
+                    f"did not store: {', '.join(mismatched)}"
+                ) from post_failure
+            raise PowerMasterError(
+                f"PowerMaster+ did not store: {', '.join(mismatched)}"
+            )
+        if post_failure is not None:
+            raise PowerMasterUnverifiedError(
+                f"PowerMaster+ did not confirm the request ({post_failure}), but the "
+                "stored settings match; check them in the web UI"
+            )
+
+    @_serialized
+    async def async_run_command_test(self, command_file: str) -> str:
+        """Run a command script of PowerMaster+ once and return the name it reports.
+
+        The script can shut the host down. Only call this on purpose. Logging in first
+        is not a retry: the script is started only once, by one request.
+        """
+        if not command_file:
+            raise PowerMasterError("no command file is configured")
+        await self._login()
+        try:
+            status, reply = await self._post_once(
+                COMMAND_TEST_PATH,
+                {
+                    "commandFileName": command_file,
+                    "eventStage": COMMAND_TEST_EVENT_STAGE,
+                },
+            )
+            if status != 200:
+                raise PowerMasterError(f"{COMMAND_TEST_PATH} failed: HTTP {status}")
+            result = reply.get("result") if isinstance(reply, dict) else None
+            if not result:
+                raise PowerMasterError("command test returned no result")
+        except (PowerMasterError, aiohttp.ClientError, TimeoutError) as err:
+            # The request was sent, so the script may have run.
+            raise PowerMasterError(
+                f"no clean answer to the command test; the script may have run: {err}"
+            ) from err
+        return str(result)
+
+    @_serialized
     async def get_data(self) -> dict[str, Any]:
         """Return all endpoints in ENDPOINTS, keyed by their names."""
         return {name: await self._get(path) for name, path in ENDPOINTS.items()}

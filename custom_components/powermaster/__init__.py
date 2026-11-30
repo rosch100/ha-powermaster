@@ -1,4 +1,4 @@
-"""PowerMaster+ integration (local REST API, read-only)."""
+"""PowerMaster+ integration (local REST API; reads values and writes shutdown settings on request)."""
 
 from __future__ import annotations
 
@@ -17,10 +17,17 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from .client import PowerMasterClient, base_url
 from .const import DOMAIN
 from .coordinator import PowerMasterCoordinator
+from .services import async_register_services
 
-PLATFORMS: list[Platform] = [Platform.SENSOR]
+PLATFORMS: list[Platform] = [Platform.BUTTON, Platform.SENSOR]
 
 type PowerMasterConfigEntry = ConfigEntry[PowerMasterCoordinator]
+
+
+async def async_setup(hass: HomeAssistant, config: dict) -> bool:
+    """Register the PowerMaster+ services."""
+    async_register_services(hass)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: PowerMasterConfigEntry) -> None:
@@ -34,7 +41,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: PowerMasterConfigEntry) 
     coordinator = PowerMasterCoordinator(hass, entry, client)
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
+    entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+
+async def _async_options_updated(
+    hass: HomeAssistant, entry: PowerMasterConfigEntry
+) -> None:
+    """Reload the entry so that the sensors use the changed options."""
+    await hass.config_entries.async_reload(entry.entry_id)
 
 
 async def async_unload_entry(

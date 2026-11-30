@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 import pytest
@@ -39,6 +40,9 @@ class FakeResponse:
         return None
 
     async def text(self) -> str:
+        # Like a real server: a JSON body is sent as text.
+        if self._json is not None:
+            return json.dumps(self._json)
         return self._text
 
     async def json(self) -> Any:

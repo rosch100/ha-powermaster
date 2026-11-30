@@ -121,6 +121,17 @@
       },
       "runtime_calibration_result": {
         "name": "Runtime calibration result"
+      },
+      "recommended_shutdown_time": {
+        "name": "Recommended shutdown time"
+      },
+      "battery_reserve": {
+        "name": "Estimated battery reserve"
+      }
+    },
+    "button": {
+      "run_command_test": {
+        "name": "Run command test"
       }
     }
   },
@@ -133,6 +144,37 @@
     },
     "unload_failed": {
       "message": "Could not unload PowerMaster+. Check the Home Assistant log for details."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Automatic shutdown settings",
+        "data": {
+          "safety_margin_seconds": "Safety margin (seconds)",
+          "assumed_os_shutdown_seconds": "Assumed OS shutdown time",
+          "turn_off_ups_after_os_shutdown": "Switch off the UPS after the OS shutdown",
+          "command_file": "Command script"
+        },
+        "data_description": {
+          "safety_margin_seconds": "Added to the assumed OS shutdown time. Default: 180 seconds.",
+          "assumed_os_shutdown_seconds": "Shutdown time of the operating system until a measured value exists. Default: 180 seconds.",
+          "turn_off_ups_after_os_shutdown": "Switch off the UPS after the OS shutdown. Same setting as on the PowerMaster+ page.",
+          "command_file": "Command script that the command test button runs. Default: default."
+        }
+      }
+    }
+  },
+  "services": {
+    "apply_recommended_shutdown_settings": {
+      "name": "Apply recommended shutdown settings",
+      "description": "Writes the calculated shutdown settings to the UPS after checking the readings.",
+      "fields": {
+        "entry_id": {
+          "name": "Config entry",
+          "description": "The integration entry whose UPS receives the shutdown settings."
+        }
+      }
     }
   }
 }
