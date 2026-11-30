@@ -1,0 +1,103 @@
+"""Login and status flow of PowerMasterClient, against a fake PowerMaster+ server."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+from custom_components.powermaster.sensor import (
+    PowerMasterClient,
+    _aes_decrypt,
+    _aes_encrypt,
+)
+from homeassistant.helpers.update_coordinator import UpdateFailed
+
+SESSION_KEY = "fedcba9876543210"
+TOKEN = "Bearer test-token"
+STATUS = {"communicationAvaiable": True, "battery": {"stateText": "Not Present"}}
+
+
+class FakeResponse:
+    def __init__(
+        self,
+        status: int,
+        text: str = "",
+        json_body: Any = None,
+        headers: dict[str, str] | None = None,
+    ) -> None:
+        self.status = status
+        self._text = text
+        self._json = json_body
+        self.headers = headers or {}
+
+    async def __aenter__(self) -> FakeResponse:
+        return self
+
+    async def __aexit__(self, *exc: object) -> None:
+        return None
+
+    async def text(self) -> str:
+        return self._text
+
+    async def json(self) -> Any:
+        return self._json
+
+
+class FakePowerMaster:
+    """Behaves like the PowerMaster+ REST API: challenge, login, status."""
+
+    def __init__(self, status_codes: list[int]) -> None:
+        self._status_codes = status_codes
+        self.login_payloads: list[dict[str, str]] = []
+        self.status_calls = 0
+
+    def post(self, url: str, **kwargs: Any) -> FakeResponse:
+        if url.endswith("rest/v1/assets/rnd"):
+            challenge = kwargs["data"]
+            return FakeResponse(200, text=_aes_encrypt(SESSION_KEY, challenge))
+        if url.endswith("rest/v1/login/verify"):
+            payload = kwargs["json"]
+            self.login_payloads.append(payload)
+            return FakeResponse(200, headers={"Authorization": TOKEN})
+        raise AssertionError(f"unexpected POST {url}")
+
+    def get(self, url: str, **kwargs: Any) -> FakeResponse:
+        assert url.endswith("rest/v1/ups/status")
+        assert kwargs["headers"]["Authorization"] == TOKEN
+        code = self._status_codes[self.status_calls]
+        self.status_calls += 1
+        return FakeResponse(code, json_body=STATUS)
+
+
+def _client(server: FakePowerMaster) -> PowerMasterClient:
+    return PowerMasterClient(server, "http://ups.local:3052/local/", "admin", "s3cret!")
+
+
+async def test_login_encrypts_credentials_with_session_key() -> None:
+    server = FakePowerMaster(status_codes=[200])
+    status = await _client(server).get_status()
+
+    assert status == STATUS
+    payload = server.login_payloads[0]
+    assert _aes_decrypt(payload["userName"], SESSION_KEY) == "admin"
+    assert _aes_decrypt(payload["password"], SESSION_KEY) == "s3cret!"
+
+
+async def test_relogin_after_expired_token() -> None:
+    server = FakePowerMaster(status_codes=[403, 200])
+    client = _client(server)
+
+    assert await client.get_status() == STATUS
+    assert len(server.login_payloads) == 2
+    assert server.status_calls == 2
+
+
+async def test_login_failure_raises_update_failed() -> None:
+    class RejectingServer(FakePowerMaster):
+        def post(self, url: str, **kwargs: Any) -> FakeResponse:
+            if url.endswith("rest/v1/login/verify"):
+                return FakeResponse(401)
+            return super().post(url, **kwargs)
+
+    with pytest.raises(UpdateFailed, match="login failed: HTTP 401"):
+        await _client(RejectingServer(status_codes=[])).get_status()
