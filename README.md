@@ -48,28 +48,11 @@ An existing YAML configuration (`sensor: platform: powermaster`) is imported int
 
 1. Add this repository as a custom repository in HACS (category: Integration).
 2. Install **PowerMaster+** and restart Home Assistant.
-3. Add the platform to `configuration.yaml`, with credentials in `secrets.yaml`:
-
-```yaml
-sensor:
-  - platform: powermaster
-    host: !secret powermaster_host
-    port: !secret powermaster_port
-    username: !secret powermaster_username
-    password: !secret powermaster_password
-```
-
-```yaml
-# secrets.yaml
-powermaster_host: 192.168.1.10
-powermaster_port: 3052
-powermaster_username: admin
-powermaster_password: "change-me"
-```
+3. Add the integration under **Settings → Devices & services** as described in [Setup](#setup).
 
 ## Security notes
 
-- The integration stores nothing outside `secrets.yaml`. Passwords are never logged.
+- The password is stored in the Home Assistant config entry, like other integration credentials. It is never logged.
 - PowerMaster+ offers no read-only account. Use a strong password and do not reuse it.
 - Communication is plain HTTP inside the local network, as provided by PowerMaster+.
 

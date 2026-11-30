@@ -47,28 +47,11 @@ Eine bestehende YAML-Konfiguration (`sensor: platform: powermaster`) wird automa
 
 1. Dieses Repository in HACS als benutzerdefiniertes Repository hinzufügen (Kategorie: Integration).
 2. **PowerMaster+** installieren und Home Assistant neu starten.
-3. Die Plattform in `configuration.yaml` eintragen. Die Zugangsdaten stehen in `secrets.yaml`:
-
-```yaml
-sensor:
-  - platform: powermaster
-    host: !secret powermaster_host
-    port: !secret powermaster_port
-    username: !secret powermaster_username
-    password: !secret powermaster_password
-```
-
-```yaml
-# secrets.yaml
-powermaster_host: 192.168.1.10
-powermaster_port: 3052
-powermaster_username: admin
-powermaster_password: "bitte-aendern"
-```
+3. Die Integration unter **Einstellungen → Geräte & Dienste** einrichten, wie unter [Einrichtung](#einrichtung) beschrieben.
 
 ## Sicherheitshinweise
 
-- Die Integration speichert nichts außerhalb von `secrets.yaml`. Passwörter werden nicht protokolliert.
+- Das Passwort wird im Konfigurationseintrag von Home Assistant gespeichert, wie bei anderen Integrationen. Es wird nie protokolliert.
 - PowerMaster+ bietet kein Konto nur zum Lesen. Verwende ein starkes Passwort und nutze es nicht mehrfach.
 - Die Verbindung läuft im lokalen Netz über HTTP, so wie PowerMaster+ es bereitstellt.
 
