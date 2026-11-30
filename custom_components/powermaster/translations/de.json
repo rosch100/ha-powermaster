@@ -57,13 +57,13 @@
         "name": "Ausgangsfrequenz"
       },
       "output_load": {
-        "name": "Ausgangslast"
+        "name": "Last"
       },
       "output_state": {
         "name": "Ausgangsstatus"
       },
       "battery_capacity": {
-        "name": "Batteriestand"
+        "name": "Batterie-Ladung"
       },
       "battery_voltage": {
         "name": "Batteriespannung"
@@ -75,7 +75,7 @@
         "name": "Batteriestatus"
       },
       "ups_state": {
-        "name": "USV-Zustand"
+        "name": "Status"
       },
       "battery_replaced": {
         "name": "Batteriedatum"
@@ -90,16 +90,16 @@
         "name": "Frequenzmodus"
       },
       "utility_voltage_upper": {
-        "name": "Obere Umschaltspannung"
+        "name": "Obere Umschaltschwelle"
       },
       "utility_voltage_lower": {
-        "name": "Untere Umschaltspannung"
+        "name": "Untere Umschaltschwelle"
       },
       "low_battery_threshold": {
-        "name": "Sollwert niedrige Batterie"
+        "name": "Sollwert für schwache Batterie"
       },
       "battery_test_period": {
-        "name": "Batterie-Testintervall"
+        "name": "Selbsttest-Intervall"
       },
       "energy_total": {
         "name": "Verbrauchte Energie"

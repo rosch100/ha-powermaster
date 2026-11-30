@@ -57,7 +57,7 @@
         "name": "Output frequency"
       },
       "output_load": {
-        "name": "Output load"
+        "name": "Load"
       },
       "output_state": {
         "name": "Output state"
@@ -75,7 +75,7 @@
         "name": "Battery state"
       },
       "ups_state": {
-        "name": "UPS state"
+        "name": "Status"
       },
       "battery_replaced": {
         "name": "Battery date"
@@ -99,7 +99,7 @@
         "name": "Low battery setpoint"
       },
       "battery_test_period": {
-        "name": "Battery test period"
+        "name": "Self-test interval"
       },
       "energy_total": {
         "name": "Energy used"
