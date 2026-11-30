@@ -57,7 +57,7 @@
         "name": "Output frequency"
       },
       "output_load": {
-        "name": "Load"
+        "name": "Output load"
       },
       "output_state": {
         "name": "Output state"
@@ -75,7 +75,7 @@
         "name": "Battery state"
       },
       "ups_state": {
-        "name": "Status"
+        "name": "UPS state"
       },
       "battery_replaced": {
         "name": "Battery date"

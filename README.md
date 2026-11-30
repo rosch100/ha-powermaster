@@ -12,9 +12,9 @@ Names follow the Home Assistant NUT integration where a value has an equivalent 
 
 | Sensor | Unit |
 |---|---|
-| Status | text |
+| UPS state | text |
 | Input voltage / Input frequency / Input state | V / Hz / text |
-| Output voltage / Output frequency / Output state / Load | V / Hz / text / % |
+| Output voltage / Output frequency / Output state / Output load | V / Hz / text / % |
 | Battery charge / Battery voltage / Battery runtime / Battery state | % / V / s / text |
 | Nominal output voltage, High / Low voltage transfer, Frequency mode | V / V / text |
 | Low battery setpoint / Battery test period | % / s |

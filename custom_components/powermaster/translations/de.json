@@ -57,7 +57,7 @@
         "name": "Ausgangsfrequenz"
       },
       "output_load": {
-        "name": "Last"
+        "name": "Ausgangslast"
       },
       "output_state": {
         "name": "Ausgangsstatus"
@@ -75,7 +75,7 @@
         "name": "Batteriestatus"
       },
       "ups_state": {
-        "name": "Status"
+        "name": "USV-Zustand"
       },
       "battery_replaced": {
         "name": "Batteriedatum"

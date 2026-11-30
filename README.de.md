@@ -11,9 +11,9 @@ Die Namen orientieren sich an der Home-Assistant-Integration NUT, wenn es dort e
 
 | Sensor | Einheit |
 |---|---|
-| Status | Text |
+| USV-Zustand | Text |
 | Eingangsspannung / Eingangsfrequenz / Eingangsstatus | V / Hz / Text |
-| Ausgangsspannung / Ausgangsfrequenz / Ausgangsstatus / Last | V / Hz / Text / % |
+| Ausgangsspannung / Ausgangsfrequenz / Ausgangsstatus / Ausgangslast | V / Hz / Text / % |
 | Batteriestand / Batteriespannung / Batterielaufzeit / Batteriestatus | % / V / s / Text |
 | Nominale Ausgangsspannung, Obere / Untere Spannungsgrenze (Transfer), Frequenzmodus | V / V / Text |
 | Schwelle für niedrige Batterie / Batterietestintervall | % / s |
