@@ -177,6 +177,12 @@ def test_battery_values_are_unavailable_without_battery() -> None:
     assert _entity("energy_total", SAMPLE_DATA).available is True
 
 
+def test_entity_unavailable_when_last_update_failed() -> None:
+    entity = _entity("input_voltage", SAMPLE_DATA)
+    entity.coordinator.last_update_success = False
+    assert entity.available is False
+
+
 def test_battery_values_are_available_with_battery() -> None:
     data = copy.deepcopy(SAMPLE_DATA)
     data["status"]["battery"]["stateText"] = "Normal"

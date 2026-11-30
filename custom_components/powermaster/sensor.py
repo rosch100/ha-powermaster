@@ -40,12 +40,15 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.typing import ConfigType, DiscoveryInfoType
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import PowerMasterConfigEntry
 from .client import base_url
 from .const import DEFAULT_PORT, DOMAIN
 from .coordinator import PowerMasterCoordinator
+from .entity import PowerMasterEntity
+
+# Entities only read the coordinator's data, so there is no parallel update limit.
+PARALLEL_UPDATES = 0
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -73,11 +76,6 @@ class PMSensorDescription(SensorEntityDescription):
     numeric: bool = True
     # Values that only exist with a battery installed; unavailable without one.
     requires_battery: bool = False
-
-
-def _battery_present(data: dict[str, Any]) -> bool:
-    """True when the UPS reports a battery (not 'Not Present')."""
-    return data["status"]["battery"]["stateText"] != "Not Present"
 
 
 def _first(values: Any) -> Any:
@@ -434,7 +432,7 @@ def _device_info(entry: PowerMasterConfigEntry, spec: dict[str, Any]) -> DeviceI
     )
 
 
-class PowerMasterSensor(CoordinatorEntity[PowerMasterCoordinator], SensorEntity):
+class PowerMasterSensor(PowerMasterEntity, SensorEntity):
     """One PowerMaster+ value."""
 
     entity_description: PMSensorDescription
@@ -446,31 +444,22 @@ class PowerMasterSensor(CoordinatorEntity[PowerMasterCoordinator], SensorEntity)
         host: str,
         device_info: DeviceInfo,
     ) -> None:
-        super().__init__(coordinator)
-        self._description = description
+        super().__init__(
+            coordinator,
+            unique_id=f"powermaster_{host}_{description.key}",
+            device_info=device_info,
+            requires_battery=description.requires_battery,
+        )
         self.entity_description = description
-        # Device "PowerMaster" + entity name "Input voltage" yields the entity ID
-        # sensor.powermaster_input_voltage, as the YAML setup did before.
-        self._attr_has_entity_name = True
-        self._attr_unique_id = f"powermaster_{host}_{description.key}"
         # As with the NUT integration: diagnostic values are disabled by default.
         self._attr_entity_registry_enabled_default = description.entity_category is None
-        self._attr_device_info = device_info
-
-    @property
-    def available(self) -> bool:
-        if not super().available:
-            return False
-        if self._description.requires_battery:
-            return _battery_present(self.coordinator.data)
-        return True
 
     @property
     def native_value(self) -> Any:
         data = self.coordinator.data
         if data is None:
             return None
-        value = self._description.value_fn(data)
-        if self._description.numeric:
+        value = self.entity_description.value_fn(data)
+        if self.entity_description.numeric:
             return _number(value)
         return value

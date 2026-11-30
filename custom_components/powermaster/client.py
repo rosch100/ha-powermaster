@@ -107,22 +107,28 @@ class PowerMasterClient:
         """Check that the credentials work (used by the config flow)."""
         await self._login()
 
+    async def _fetch(self, path: str) -> tuple[int, Any]:
+        """Return the HTTP status and, on success, the JSON body of one endpoint."""
+        async with self._session.get(
+            f"{self._base}{path}",
+            headers={"Authorization": self._auth or ""},
+        ) as resp:
+            if resp.status != 200:
+                return resp.status, None
+            return resp.status, await resp.json()
+
     async def _get(self, path: str) -> Any:
-        """GET a JSON endpoint, logging in again if the token expired."""
-        for attempt in range(2):
-            if self._auth is None:
-                await self._login()
-            async with self._session.get(
-                f"{self._base}{path}",
-                headers={"Authorization": self._auth or ""},
-            ) as resp:
-                if resp.status in (401, 403) and attempt == 0:
-                    self._auth = None
-                    continue
-                if resp.status != 200:
-                    raise PowerMasterError(f"{path} failed: HTTP {resp.status}")
-                return await resp.json()
-        raise PowerMasterError(f"{path} failed after re-login")
+        """GET a JSON endpoint, logging in again once if the token expired."""
+        if self._auth is None:
+            await self._login()
+        status, body = await self._fetch(path)
+        if status in (401, 403):
+            self._auth = None
+            await self._login()
+            status, body = await self._fetch(path)
+        if status != 200:
+            raise PowerMasterError(f"{path} failed: HTTP {status}")
+        return body
 
     async def get_data(self) -> dict[str, Any]:
         """Return all endpoints in ENDPOINTS, keyed by their names."""

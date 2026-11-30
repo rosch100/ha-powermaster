@@ -60,6 +60,13 @@ Eine bestehende YAML-Konfiguration (`sensor: platform: powermaster`) wird automa
 - Nur Sensoren, keine Steuerbefehle.
 - Das Anmeldeverfahren ist aus der Weboberfläche von PowerMaster+ abgeleitet und kann sich mit einem Update von PowerMaster+ ändern.
 
+## Entfernen
+
+1. **Einstellungen → Geräte & Dienste** öffnen und **PowerMaster+** auswählen.
+2. Das Drei-Punkte-Menü des Eintrags öffnen und **Löschen** wählen.
+
+Home Assistant entfernt das Gerät und seine Entitäten. Das PowerMaster+-Gerät selbst wird nicht verändert.
+
 ## Lizenz
 
 Apache License 2.0, siehe [LICENSE](LICENSE).

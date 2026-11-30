@@ -118,3 +118,20 @@ async def test_rejected_password_starts_reauth(
         if flow["context"]["source"] == "reauth"
     ]
     assert len(reauth_flows) == 1
+
+
+async def test_entry_can_be_unloaded_and_reloaded(
+    hass: HomeAssistant, enable_custom_integrations: None, fake_api: None
+) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, unique_id="192.168.254.3", data=ENTRY_DATA)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.NOT_LOADED
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED

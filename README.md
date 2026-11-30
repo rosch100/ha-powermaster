@@ -61,6 +61,13 @@ An existing YAML configuration (`sensor: platform: powermaster`) is imported int
 - Sensors only; no control commands.
 - The login protocol is reverse-engineered from the PowerMaster+ web UI and may change with a PowerMaster+ update.
 
+## Removal
+
+1. Open **Settings → Devices & services**, select **PowerMaster+**.
+2. Open the three-dot menu of the entry and select **Delete**.
+
+Home Assistant removes the device and its entities. The PowerMaster+ device itself is not changed.
+
 ## License
 
 Apache License 2.0, see [LICENSE](LICENSE).

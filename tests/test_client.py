@@ -119,3 +119,46 @@ async def test_other_login_error_is_not_an_auth_error() -> None:
     with pytest.raises(PowerMasterError) as err:
         await _client(BrokenServer(status_codes=[])).get_data()
     assert not isinstance(err.value, PowerMasterAuthError)
+
+
+async def test_challenge_failure_raises_error() -> None:
+    class BrokenChallenge(FakePowerMaster):
+        def post(self, url: str, **kwargs: Any) -> FakeResponse:
+            if url.endswith("rest/v1/assets/rnd"):
+                return FakeResponse(500)
+            return super().post(url, **kwargs)
+
+    with pytest.raises(PowerMasterError, match="challenge request failed: HTTP 500"):
+        await _client(BrokenChallenge(status_codes=[])).get_data()
+
+
+async def test_login_without_authorization_header_raises_error() -> None:
+    class NoToken(FakePowerMaster):
+        def post(self, url: str, **kwargs: Any) -> FakeResponse:
+            if url.endswith("rest/v1/login/verify"):
+                return FakeResponse(200)
+            return super().post(url, **kwargs)
+
+    with pytest.raises(PowerMasterError, match="no Authorization header"):
+        await _client(NoToken(status_codes=[])).get_data()
+
+
+async def test_validate_logs_in_without_fetching_data() -> None:
+    server = FakePowerMaster(status_codes=[])
+    await _client(server).async_validate()
+
+    assert len(server.login_payloads) == 1
+    assert server.status_calls == 0
+
+
+async def test_endpoint_error_status_raises_error() -> None:
+    server = FakePowerMaster(status_codes=[500])
+    with pytest.raises(PowerMasterError, match="HTTP 500"):
+        await _client(server).get_data()
+
+
+async def test_second_forbidden_after_relogin_raises_error() -> None:
+    server = FakePowerMaster(status_codes=[403, 403])
+    with pytest.raises(PowerMasterError, match="HTTP 403"):
+        await _client(server).get_data()
+    assert len(server.login_payloads) == 2

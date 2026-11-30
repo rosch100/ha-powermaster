@@ -158,3 +158,31 @@ async def test_reauth_updates_password(
     assert result["reason"] == "reauth_successful"
     assert entry.data[CONF_PASSWORD] == "new-pass"
     assert entry.data[CONF_USERNAME] == "admin"
+
+
+async def test_user_flow_recovers_after_wrong_password(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    fake_api: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    attempts: list[int] = []
+
+    async def _validate_second_try(self: PowerMasterClient) -> None:
+        attempts.append(1)
+        if len(attempts) == 1:
+            raise PowerMasterAuthError("login failed: HTTP 401")
+
+    monkeypatch.setattr(PowerMasterClient, "async_validate", _validate_second_try)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], USER_INPUT
+    )
+    assert result["errors"] == {"base": "invalid_auth"}
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], USER_INPUT
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY

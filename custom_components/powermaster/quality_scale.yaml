@@ -1,0 +1,155 @@
+# Integration Quality Scale self-assessment (custom integration).
+#
+# Target tier: Silver. Every Bronze and Silver rule is done or exempt.
+# Gold: not reached yet. The Gold rules that are still open are marked "todo".
+#
+# Rule names follow https://developers.home-assistant.io/docs/core/integration-quality-scale/rules/
+# Hassfest checks this file only for core integrations; the status here is a
+# self-assessment that the tests and README back up.
+
+rules:
+  # Bronze
+  action-setup:
+    status: exempt
+    comment: The integration provides no actions.
+  appropriate-polling:
+    status: done
+    comment: One request every 60 seconds; the UPS reports its state on this rhythm.
+  brands:
+    status: done
+    comment: Icon in custom_components/powermaster/brand/ (icon.png, icon@2x.png). A logo is optional.
+  common-modules:
+    status: done
+    comment: Coordinator in coordinator.py, base entity in entity.py.
+  config-flow:
+    status: done
+  config-flow-test-coverage:
+    status: done
+    comment: Tests cover success, invalid login, unreachable device, duplicates, import, reauth and recovery after an error.
+  dependency-transparency:
+    status: done
+    comment: No extra requirements. Uses aiohttp and cryptography, which Home Assistant provides.
+  docs-actions:
+    status: exempt
+    comment: No actions.
+  docs-conditions:
+    status: exempt
+    comment: No conditions.
+  docs-high-level-description:
+    status: done
+    comment: README.md and README.de.md describe the product and the service.
+  docs-installation-instructions:
+    status: done
+    comment: README sections Setup and Installation.
+  docs-removal-instructions:
+    status: done
+    comment: README sections Removal and Entfernen.
+  docs-triggers:
+    status: exempt
+    comment: No triggers.
+  entity-event-setup:
+    status: exempt
+    comment: Entities subscribe to no events. Updates come from the coordinator.
+  entity-unique-id:
+    status: done
+  has-entity-name:
+    status: done
+  runtime-data:
+    status: done
+  test-before-configure:
+    status: done
+    comment: The config flow logs in before it creates the entry.
+  test-before-setup:
+    status: done
+    comment: The first refresh raises ConfigEntryNotReady or ConfigEntryAuthFailed.
+  unique-config-entry:
+    status: done
+    comment: The unique ID is the host.
+
+  # Silver
+  action-exceptions:
+    status: exempt
+    comment: No actions.
+  config-entry-unloading:
+    status: done
+    comment: Covered by test_entry_can_be_unloaded_and_reloaded.
+  docs-configuration-parameters:
+    status: exempt
+    comment: No options flow.
+  docs-installation-parameters:
+    status: done
+    comment: README Setup lists every field of the setup form.
+  entity-unavailable:
+    status: done
+    comment: Entities are unavailable when the last update failed, and battery values when no battery is present.
+  integration-owner:
+    status: done
+    comment: codeowners in manifest.json.
+  log-when-unavailable:
+    status: done
+    comment: The DataUpdateCoordinator logs a failure once and the recovery once.
+  parallel-updates:
+    status: done
+    comment: PARALLEL_UPDATES = 0 in sensor.py; the entities read coordinator data only.
+  reauthentication-flow:
+    status: done
+    comment: Test test_reauth_updates_password and test_rejected_password_starts_reauth.
+  test-coverage:
+    status: done
+    comment: 100 % line coverage for every module.
+
+  # Gold (open items)
+  devices:
+    status: done
+    comment: One device per UPS with model, hardware version and configuration URL.
+  diagnostics:
+    status: todo
+  discovery:
+    status: todo
+    comment: Not evaluated yet. Check whether PowerMaster+ announces itself on the network.
+  discovery-update-info:
+    status: todo
+    comment: Depends on discovery.
+  docs-data-update:
+    status: done
+    comment: README describes the polling interval and the data source.
+  docs-examples:
+    status: todo
+  docs-known-limitations:
+    status: done
+    comment: README section Limitations.
+  docs-supported-devices:
+    status: todo
+  docs-supported-functions:
+    status: done
+    comment: README sensor table.
+  docs-troubleshooting:
+    status: todo
+  docs-use-cases:
+    status: todo
+  dynamic-devices:
+    status: exempt
+    comment: One UPS per config entry; no devices appear later.
+  entity-category:
+    status: done
+  entity-device-class:
+    status: done
+  entity-disabled-by-default:
+    status: done
+    comment: Diagnostic sensors are disabled by default.
+  entity-translations:
+    status: done
+    comment: Names come from strings.json and translations/en.json and de.json.
+  exception-translations:
+    status: todo
+    comment: Exception messages raised during setup are not translated yet.
+  icon-translations:
+    status: exempt
+    comment: No custom icons; entities use the icons of their device class.
+  reconfiguration-flow:
+    status: todo
+  repair-issues:
+    status: todo
+  stale-devices:
+    status: exempt
+    comment: One device per config entry, removed together with it.
