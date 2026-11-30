@@ -36,11 +36,10 @@ Not included: changing UPS settings. The integration only reads them.
 
 If the login fails later (for example after a password change), Home Assistant asks for the new password. Port, username and password can be changed later with **Reconfigure** on the entry.
 
-An existing YAML configuration (`sensor: platform: powermaster`) is imported into the UI automatically. Remove the YAML block afterwards.
 
 ## Requirements
 
-- Home Assistant 2026.1.0 or newer
+- Home Assistant 2026.11.0 or newer
 - PowerMaster+ Local reachable from Home Assistant (default port `3052`)
 - A PowerMaster+ user account (the `admin` account works; the web UI has no separate read-only user)
 
@@ -120,7 +119,6 @@ Replace `notify.my_device` with your own notification target. The entity IDs use
 | *Cannot connect* | Check the host and port (`3052`). Open `http://<host>:3052/local/` in a browser from the Home Assistant host. |
 | Battery entities are *unavailable* | The UPS reports *Not Present*: no battery is detected. Battery values are unavailable until a battery is detected. |
 | Diagnostic sensors are missing | Diagnostic sensors are disabled by default. Enable them under the entity settings. |
-| A YAML repair issue is shown | Remove the `platform: powermaster` block from `configuration.yaml`. |
 
 To report a problem, download the diagnostics of the entry (**Settings → Devices & services → PowerMaster+ → Download diagnostics**). Credentials and personal data are redacted.
 

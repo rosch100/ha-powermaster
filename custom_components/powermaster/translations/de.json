@@ -41,33 +41,87 @@
   },
   "entity": {
     "sensor": {
-      "input_voltage": { "name": "Eingangsspannung" },
-      "input_frequency": { "name": "Eingangsfrequenz" },
-      "input_state": { "name": "Eingangsstatus" },
-      "output_voltage": { "name": "Ausgangsspannung" },
-      "output_frequency": { "name": "Ausgangsfrequenz" },
-      "output_load": { "name": "Last" },
-      "output_state": { "name": "Ausgangsstatus" },
-      "battery_capacity": { "name": "Batteriestand" },
-      "battery_voltage": { "name": "Batteriespannung" },
-      "battery_runtime": { "name": "Batterielaufzeit" },
-      "battery_state": { "name": "Batteriestatus" },
-      "ups_state": { "name": "Status" },
-      "battery_replaced": { "name": "Batteriedatum" },
-      "next_battery_replacement": { "name": "Nächster Batteriewechsel" },
-      "output_voltage_setpoint": { "name": "Nominale Ausgangsspannung" },
-      "frequency_mode": { "name": "Frequenzmodus" },
-      "utility_voltage_upper": { "name": "Obere Umschaltspannung" },
-      "utility_voltage_lower": { "name": "Untere Umschaltspannung" },
-      "low_battery_threshold": { "name": "Sollwert niedrige Batterie" },
-      "battery_test_period": { "name": "Batterie-Testintervall" },
-      "energy_total": { "name": "Verbrauchte Energie" },
-      "co2_total": { "name": "CO2-Emission" },
-      "last_event": { "name": "Letztes Ereignis" },
-      "warning_count": { "name": "Anzahl Warnungen" },
-      "runtime_estimate": { "name": "Laufzeit-Schätzung" },
-      "runtime_calibration_date": { "name": "Datum der Kalibrierung" },
-      "runtime_calibration_result": { "name": "Ergebnis der Kalibrierung" }
+      "input_voltage": {
+        "name": "Eingangsspannung"
+      },
+      "input_frequency": {
+        "name": "Eingangsfrequenz"
+      },
+      "input_state": {
+        "name": "Eingangsstatus"
+      },
+      "output_voltage": {
+        "name": "Ausgangsspannung"
+      },
+      "output_frequency": {
+        "name": "Ausgangsfrequenz"
+      },
+      "output_load": {
+        "name": "Last"
+      },
+      "output_state": {
+        "name": "Ausgangsstatus"
+      },
+      "battery_capacity": {
+        "name": "Batteriestand"
+      },
+      "battery_voltage": {
+        "name": "Batteriespannung"
+      },
+      "battery_runtime": {
+        "name": "Batterielaufzeit"
+      },
+      "battery_state": {
+        "name": "Batteriestatus"
+      },
+      "ups_state": {
+        "name": "Status"
+      },
+      "battery_replaced": {
+        "name": "Batteriedatum"
+      },
+      "next_battery_replacement": {
+        "name": "Nächster Batteriewechsel"
+      },
+      "output_voltage_setpoint": {
+        "name": "Nominale Ausgangsspannung"
+      },
+      "frequency_mode": {
+        "name": "Frequenzmodus"
+      },
+      "utility_voltage_upper": {
+        "name": "Obere Umschaltspannung"
+      },
+      "utility_voltage_lower": {
+        "name": "Untere Umschaltspannung"
+      },
+      "low_battery_threshold": {
+        "name": "Sollwert niedrige Batterie"
+      },
+      "battery_test_period": {
+        "name": "Batterie-Testintervall"
+      },
+      "energy_total": {
+        "name": "Verbrauchte Energie"
+      },
+      "co2_total": {
+        "name": "CO2-Emission"
+      },
+      "last_event": {
+        "name": "Letztes Ereignis"
+      },
+      "warning_count": {
+        "name": "Anzahl Warnungen"
+      },
+      "runtime_estimate": {
+        "name": "Laufzeit-Schätzung"
+      },
+      "runtime_calibration_date": {
+        "name": "Datum der Kalibrierung"
+      },
+      "runtime_calibration_result": {
+        "name": "Ergebnis der Kalibrierung"
+      }
     }
   },
   "exceptions": {
@@ -76,12 +130,9 @@
     },
     "cannot_connect": {
       "message": "PowerMaster+ ist nicht erreichbar. Prüfe, ob der Webdienst der USV läuft und Host und Port stimmen."
-    }
-  },
-  "issues": {
-    "yaml_deprecated": {
-      "title": "PowerMaster+ YAML-Konfiguration",
-      "description": "Der Block `platform: powermaster` in configuration.yaml wird nicht mehr benötigt. Die Konfiguration wurde in die Oberfläche übernommen. Entferne den Block aus configuration.yaml."
+    },
+    "unload_failed": {
+      "message": "PowerMaster+ konnte nicht entladen werden. Details stehen im Home-Assistant-Protokoll."
     }
   }
 }

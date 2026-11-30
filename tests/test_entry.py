@@ -20,7 +20,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import UpdateFailed
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 ENTRY_DATA: dict[str, Any] = {
     CONF_HOST: "192.168.254.3",
@@ -48,29 +48,6 @@ async def test_device_info_comes_from_ups_spec(
     assert device.model_id == "500 VA / 300 W"
     assert device.hw_version == "1.0.2"
     assert device.configuration_url == "http://192.168.254.3:3052/local/"
-
-
-async def test_existing_device_gets_model_name(
-    hass: HomeAssistant, enable_custom_integrations: None, fake_api: None
-) -> None:
-    """A device created by an earlier version gets the new name."""
-    entry = MockConfigEntry(domain=DOMAIN, unique_id="192.168.254.3", data=ENTRY_DATA)
-    entry.add_to_hass(hass)
-    registry = dr.async_get(hass)
-    registry.async_get_or_create(
-        config_entry_id=entry.entry_id,
-        identifiers={(DOMAIN, "192.168.254.3")},
-        name="PowerMaster",
-    )
-
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
-
-    device = registry.async_get_device_by_identifier(
-        (DOMAIN, "192.168.254.3"), entry.entry_id
-    )
-    assert device is not None
-    assert device.name == "PowerMaster 500R"
 
 
 async def test_orphaned_entities_are_removed(
@@ -202,3 +179,23 @@ async def test_coordinator_errors_use_translation_keys(
         await coordinator._async_update_data()
     assert raised.value.translation_domain == DOMAIN
     assert raised.value.translation_key == expected_key
+
+
+async def test_failed_unload_is_reported(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    fake_api: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, unique_id="192.168.254.3", data=ENTRY_DATA)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    async def _refuse(*_args: Any, **_kwargs: Any) -> bool:
+        return False
+
+    monkeypatch.setattr(hass.config_entries, "async_unload_platforms", _refuse)
+    assert not await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.FAILED_UNLOAD

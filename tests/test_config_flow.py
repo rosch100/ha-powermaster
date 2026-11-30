@@ -1,4 +1,4 @@
-"""Config flow: UI setup, errors, YAML import and re-authentication."""
+"""Config flow: UI setup, errors, re-authentication and reconfiguration."""
 
 from typing import Any
 
@@ -13,7 +13,7 @@ from homeassistant import config_entries
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 USER_INPUT: dict[str, Any] = {
     CONF_HOST: "192.168.254.3",
@@ -94,47 +94,6 @@ async def test_user_flow_aborts_when_already_configured(
     )
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"
-
-
-async def test_import_creates_entry(
-    hass: HomeAssistant, enable_custom_integrations: None, fake_api: None
-) -> None:
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": config_entries.SOURCE_IMPORT}, data=USER_INPUT
-    )
-    assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["data"] == USER_INPUT
-
-
-async def test_import_aborts_on_invalid_auth(
-    hass: HomeAssistant,
-    enable_custom_integrations: None,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    _fail_validate(monkeypatch, PowerMasterAuthError("login failed: HTTP 401"))
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": config_entries.SOURCE_IMPORT}, data=USER_INPUT
-    )
-    assert result["type"] is FlowResultType.ABORT
-    assert result["reason"] == "invalid_auth"
-
-
-async def test_import_keeps_entry_when_ups_is_offline(
-    hass: HomeAssistant,
-    enable_custom_integrations: None,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """An unreachable UPS must not drop the import; the entry retries on its own."""
-    _fail_validate(monkeypatch, PowerMasterError("not reachable"))
-
-    async def _get_data(self: PowerMasterClient) -> dict[str, Any]:
-        raise PowerMasterError("not reachable")
-
-    monkeypatch.setattr(PowerMasterClient, "get_data", _get_data)
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": config_entries.SOURCE_IMPORT}, data=USER_INPUT
-    )
-    assert result["type"] is FlowResultType.CREATE_ENTRY
 
 
 async def test_reauth_updates_password(

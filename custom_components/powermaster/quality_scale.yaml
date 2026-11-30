@@ -24,7 +24,7 @@ rules:
     status: done
   config-flow-test-coverage:
     status: done
-    comment: Tests cover success, invalid login, unreachable device, duplicates, import, reauth, reconfigure and recovery after an error.
+    comment: Tests cover success, invalid login, unreachable device, duplicates, reauth, reconfigure and recovery after an error.
   dependency-transparency:
     status: done
     comment: No extra requirements. Uses aiohttp and cryptography, which Home Assistant provides.
@@ -154,8 +154,8 @@ rules:
     status: done
     comment: Port, username and password can be changed; the host stays fixed because it is part of the entity IDs.
   repair-issues:
-    status: done
-    comment: The YAML configuration raises the repair issue yaml_deprecated.
+    status: exempt
+    comment: The integration raises no repair issues.
   stale-devices:
     status: exempt
     comment: One device per config entry, removed together with it.

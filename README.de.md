@@ -35,11 +35,10 @@ Nicht enthalten: Änderung der USV-Einstellungen. Die Integration liest sie nur.
 
 Schlägt die Anmeldung später fehl (zum Beispiel nach einer Passwortänderung), fragt Home Assistant nach dem neuen Passwort. Port, Benutzername und Passwort lassen sich später über **Neu konfigurieren** am Eintrag ändern.
 
-Eine bestehende YAML-Konfiguration (`sensor: platform: powermaster`) wird automatisch in die Oberfläche übernommen. Entferne danach den YAML-Block.
 
 ## Voraussetzungen
 
-- Home Assistant 2026.1.0 oder neuer
+- Home Assistant 2026.11.0 oder neuer
 - PowerMaster+ Local ist von Home Assistant aus erreichbar (Standardport `3052`)
 - Ein PowerMaster+-Benutzerkonto (das Konto `admin` funktioniert; die Weboberfläche bietet keinen separaten Lesebenutzer)
 
@@ -119,7 +118,6 @@ Ersetze `notify.mein_geraet` durch dein eigenes Benachrichtigungsziel. Die Entit
 | *Verbindung nicht möglich* | Prüfe Host und Port (`3052`). Öffne `http://<Host>:3052/local/` im Browser vom Home-Assistant-Rechner aus. |
 | Batterie-Entitäten sind *nicht verfügbar* | Die USV meldet *Not Present*: Es ist keine Batterie erkannt. Die Batteriewerte sind erst verfügbar, wenn eine Batterie erkannt wird. |
 | Diagnosesensoren fehlen | Diagnosesensoren sind standardmäßig deaktiviert. Aktiviere sie in den Entitätseinstellungen. |
-| Ein YAML-Hinweis unter Reparaturen | Entferne den Block `platform: powermaster` aus `configuration.yaml`. |
 
 Für eine Fehlermeldung die Diagnosedaten des Eintrags herunterladen (**Einstellungen → Geräte & Dienste → PowerMaster+ → Diagnosedaten herunterladen**). Zugangsdaten und persönliche Angaben sind geschwärzt.
 
