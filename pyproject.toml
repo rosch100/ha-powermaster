@@ -1,6 +1,5 @@
 [project]
 name = "ha-powermaster"
-version = "0.1.0"
 description = "Home Assistant custom integration for PowerMaster+ UPS (local REST API)"
 readme = "README.md"
 requires-python = ">=3.13"

@@ -14,15 +14,15 @@ Die Namen orientieren sich an der Home-Assistant-Integration NUT, wenn es dort e
 | Status | Text |
 | Eingangsspannung / Eingangsfrequenz / Eingangsstatus | V / Hz / Text |
 | Ausgangsspannung / Ausgangsfrequenz / Ausgangsstatus / Last | V / Hz / Text / % |
-| Batteriestand / Batteriespannung / Batterielaufzeit / Batteriestatus | % / V / s / Text |
-| Nominale Ausgangsspannung, Obere / Untere Spannungsgrenze (Transfer), Frequenzmodus | V / V / Text |
-| Schwelle für niedrige Batterie / Batterietestintervall | % / s |
+| Batterie-Ladung / Batteriespannung / Batterielaufzeit / Batteriestatus | % / V / s / Text |
+| Nominale Ausgangsspannung, Obere / Untere Umschaltschwelle, Frequenzmodus | V / V / Text |
+| Sollwert für schwache Batterie / Selbsttest-Intervall | % / s |
 | Batteriedatum / Nächster Batteriewechsel | Text |
 | Verbrauchte Energie | kWh |
 | CO2-Emission / Letztes Ereignis / Anzahl Warnungen | kg / Text / Anzahl |
 | Laufzeit-Schätzung / Datum und Ergebnis der Kalibrierung | s / Text |
 
-Diagnosesensoren (Konfiguration, Batteriedaten, Kalibrierung, CO2, letztes Ereignis und Warnungen) sind standardmäßig deaktiviert. Bei Bedarf in den Entitätseinstellungen aktivieren.
+Diagnosesensoren (Konfiguration, Batteriedaten, Kalibrierung, CO2, letztes Ereignis und Warnungen) sind standardmäßig deaktiviert. Batteriespannung, Batterielaufzeit und Eingangsfrequenz sind wie bei der NUT-Integration ebenfalls standardmäßig deaktiviert. Bei Bedarf in den Entitätseinstellungen aktivieren.
 
 Die Geräteseite zeigt die festen USV-Daten: Modell (`500R`), Nennleistung und Hardwareversion.
 
@@ -35,11 +35,10 @@ Nicht enthalten: Änderung der USV-Einstellungen. Die Integration liest sie nur.
 
 Schlägt die Anmeldung später fehl (zum Beispiel nach einer Passwortänderung), fragt Home Assistant nach dem neuen Passwort. Port, Benutzername und Passwort lassen sich später über **Neu konfigurieren** am Eintrag ändern.
 
-Eine bestehende YAML-Konfiguration (`sensor: platform: powermaster`) wird automatisch in die Oberfläche übernommen. Entferne danach den YAML-Block.
 
 ## Voraussetzungen
 
-- Home Assistant 2026.1.0 oder neuer
+- Home Assistant 2026.11.0 oder neuer
 - PowerMaster+ Local ist von Home Assistant aus erreichbar (Standardport `3052`)
 - Ein PowerMaster+-Benutzerkonto (das Konto `admin` funktioniert; die Weboberfläche bietet keinen separaten Lesebenutzer)
 
@@ -119,7 +118,6 @@ Ersetze `notify.mein_geraet` durch dein eigenes Benachrichtigungsziel. Die Entit
 | *Verbindung nicht möglich* | Prüfe Host und Port (`3052`). Öffne `http://<Host>:3052/local/` im Browser vom Home-Assistant-Rechner aus. |
 | Batterie-Entitäten sind *nicht verfügbar* | Die USV meldet *Not Present*: Es ist keine Batterie erkannt. Die Batteriewerte sind erst verfügbar, wenn eine Batterie erkannt wird. |
 | Diagnosesensoren fehlen | Diagnosesensoren sind standardmäßig deaktiviert. Aktiviere sie in den Entitätseinstellungen. |
-| Ein YAML-Hinweis unter Reparaturen | Entferne den Block `platform: powermaster` aus `configuration.yaml`. |
 
 Für eine Fehlermeldung die Diagnosedaten des Eintrags herunterladen (**Einstellungen → Geräte & Dienste → PowerMaster+ → Diagnosedaten herunterladen**). Zugangsdaten und persönliche Angaben sind geschwärzt.
 

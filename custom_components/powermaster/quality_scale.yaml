@@ -16,7 +16,7 @@ rules:
     comment: One request every 60 seconds; the UPS reports its state on this rhythm.
   brands:
     status: done
-    comment: Icon in custom_components/powermaster/brand/ (icon.png, icon@2x.png). A logo is optional.
+    comment: Icon in custom_components/powermaster/brand/ (icon.png, icon@2x.png). Logo accepted by the maintainer.
   common-modules:
     status: done
     comment: Coordinator in coordinator.py, base entity in entity.py.
@@ -24,7 +24,7 @@ rules:
     status: done
   config-flow-test-coverage:
     status: done
-    comment: Tests cover success, invalid login, unreachable device, duplicates, import, reauth, reconfigure and recovery after an error.
+    comment: Tests cover success, invalid login, unreachable device, duplicates, reauth, reconfigure and recovery after an error.
   dependency-transparency:
     status: done
     comment: No extra requirements. Uses aiohttp and cryptography, which Home Assistant provides.
@@ -140,7 +140,7 @@ rules:
     status: done
   entity-disabled-by-default:
     status: done
-    comment: Diagnostic sensors are disabled by default.
+    comment: Diagnostic sensors, battery voltage, battery runtime, and input frequency are disabled by default, as in the NUT integration.
   entity-translations:
     status: done
     comment: Names come from strings.json and translations/en.json and de.json.
@@ -154,8 +154,8 @@ rules:
     status: done
     comment: Port, username and password can be changed; the host stays fixed because it is part of the entity IDs.
   repair-issues:
-    status: done
-    comment: The YAML configuration raises the repair issue yaml_deprecated.
+    status: exempt
+    comment: The integration raises no repair issues.
   stale-devices:
     status: exempt
     comment: One device per config entry, removed together with it.

@@ -1,4 +1,4 @@
-"""Config flow for PowerMaster+ (UI setup, YAML import and re-authentication)."""
+"""Config flow for PowerMaster+ (UI setup, reconfiguration and re-authentication)."""
 
 from __future__ import annotations
 
@@ -79,22 +79,6 @@ class PowerMasterConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="user",
             data_schema=USER_SCHEMA,
             errors=errors,
-        )
-
-    async def async_step_import(self, import_data: dict[str, Any]) -> ConfigFlowResult:
-        """Import an existing YAML configuration.
-
-        An invalid password aborts the import. An unreachable UPS still creates the
-        entry, which then retries setup on its own.
-        """
-        await self.async_set_unique_id(import_data[CONF_HOST].lower())
-        self._abort_if_unique_id_configured()
-        errors = await _async_validate(self.hass, import_data)
-        if errors.get("base") == "invalid_auth":
-            return self.async_abort(reason="invalid_auth")
-        return self.async_create_entry(
-            title=f"PowerMaster+ {import_data[CONF_HOST]}",
-            data=import_data,
         )
 
     async def async_step_reconfigure(

@@ -1,8 +1,4 @@
-"""PowerMaster+ UPS sensors.
-
-Entities are created from the config entry. A YAML `sensor: platform: powermaster`
-block is only imported into a config entry.
-"""
+"""PowerMaster+ UPS sensors. Entities are created from the config entry."""
 
 from __future__ import annotations
 
@@ -12,20 +8,15 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-import voluptuous as vol
 from homeassistant.components.sensor import (
-    PLATFORM_SCHEMA,
     SensorDeviceClass,
     SensorEntity,
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.config_entries import SOURCE_IMPORT
 from homeassistant.const import (
     CONF_HOST,
-    CONF_PASSWORD,
     CONF_PORT,
-    CONF_USERNAME,
     PERCENTAGE,
     EntityCategory,
     UnitOfElectricPotential,
@@ -34,17 +25,13 @@ from homeassistant.const import (
     UnitOfTime,
 )
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.typing import ConfigType, DiscoveryInfoType
 
 from . import PowerMasterConfigEntry
 from .client import base_url
-from .const import DEFAULT_PORT, DOMAIN
+from .const import DOMAIN
 from .coordinator import PowerMasterCoordinator
 from .entity import PowerMasterEntity
 
@@ -52,15 +39,6 @@ from .entity import PowerMasterEntity
 PARALLEL_UPDATES = 0
 
 _LOGGER = logging.getLogger(__name__)
-
-PLATFORM_SCHEMA = PLATFORM_SCHEMA.extend(
-    {
-        vol.Required(CONF_HOST): cv.string,
-        vol.Optional(CONF_PORT, default=DEFAULT_PORT): cv.port,
-        vol.Required(CONF_USERNAME): cv.string,
-        vol.Required(CONF_PASSWORD): cv.string,
-    }
-)
 
 
 def _number(value: Any) -> float | None:
@@ -127,6 +105,7 @@ _STATUS_SENSORS: tuple[PMSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfFrequency.HERTZ,
         device_class=SensorDeviceClass.FREQUENCY,
         state_class=SensorStateClass.MEASUREMENT,
+        entity_registry_enabled_default=False,
     ),
     PMSensorDescription(
         key="input_state",
@@ -180,6 +159,7 @@ _STATUS_SENSORS: tuple[PMSensorDescription, ...] = (
         device_class=SensorDeviceClass.VOLTAGE,
         state_class=SensorStateClass.MEASUREMENT,
         requires_battery=True,
+        entity_registry_enabled_default=False,
     ),
     PMSensorDescription(
         key="battery_runtime",
@@ -189,6 +169,7 @@ _STATUS_SENSORS: tuple[PMSensorDescription, ...] = (
         device_class=SensorDeviceClass.DURATION,
         state_class=SensorStateClass.MEASUREMENT,
         requires_battery=True,
+        entity_registry_enabled_default=False,
     ),
     PMSensorDescription(
         key="battery_state",
@@ -359,42 +340,6 @@ SENSORS: tuple[PMSensorDescription, ...] = (
 )
 
 
-async def async_setup_platform(
-    hass: HomeAssistant,
-    config: ConfigType,
-    async_add_entities: AddEntitiesCallback,
-    discovery_info: DiscoveryInfoType | None = None,
-) -> None:
-    """Import the YAML configuration into a config entry."""
-    # Shown in Settings > Repairs while the YAML block is present. The issue is not
-    # persistent, so it disappears after a restart once the YAML block is removed.
-    ir.async_create_issue(
-        hass,
-        DOMAIN,
-        "yaml_deprecated",
-        is_fixable=False,
-        is_persistent=False,
-        severity=ir.IssueSeverity.WARNING,
-        translation_key="yaml_deprecated",
-    )
-    _LOGGER.warning(
-        "PowerMaster+ YAML configuration is deprecated; it is imported into the UI. "
-        "Remove the `platform: powermaster` block from configuration.yaml afterwards"
-    )
-    hass.async_create_task(
-        hass.config_entries.flow.async_init(
-            DOMAIN,
-            context={"source": SOURCE_IMPORT},
-            data={
-                CONF_HOST: config[CONF_HOST],
-                CONF_PORT: config[CONF_PORT],
-                CONF_USERNAME: config[CONF_USERNAME],
-                CONF_PASSWORD: config[CONF_PASSWORD],
-            },
-        )
-    )
-
-
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: PowerMasterConfigEntry,
@@ -410,24 +355,10 @@ async def async_setup_entry(
             registry.async_remove(registry_entry.entity_id)
 
     device_info = _device_info(entry, coordinator.data["spec"])
-    _sync_device_name(hass, entry.entry_id, host, device_info["name"])
     async_add_entities(
         PowerMasterSensor(coordinator, description, host, device_info)
         for description in SENSORS
     )
-
-
-def _sync_device_name(hass: HomeAssistant, entry_id: str, host: str, name: str) -> None:
-    """Home Assistant applies a device name only when the device is created.
-
-    Devices created by an earlier version keep their old name, so it is updated
-    here. A name the user set in Home Assistant (name_by_user) is kept.
-    """
-    registry = dr.async_get(hass)
-    device = registry.async_get_device_by_identifier((DOMAIN, host), entry_id)
-    if device is None or device.name_by_user is not None or device.name == name:
-        return
-    registry.async_update_device(device.id, name=name)
 
 
 def _device_info(entry: PowerMasterConfigEntry, spec: dict[str, Any]) -> DeviceInfo:
@@ -464,7 +395,10 @@ class PowerMasterSensor(PowerMasterEntity, SensorEntity):
         )
         self.entity_description = description
         # As with the NUT integration: diagnostic values are disabled by default.
-        self._attr_entity_registry_enabled_default = description.entity_category is None
+        self._attr_entity_registry_enabled_default = (
+            description.entity_registry_enabled_default
+            and description.entity_category is None
+        )
 
     @property
     def native_value(self) -> Any:
