@@ -10,6 +10,7 @@ from custom_components.powermaster.sensor import (
     PowerMasterSensor,
     _battery_replaced,
     _number,
+    _runtime_seconds,
     _text_or_none,
 )
 from homeassistant.const import EntityCategory
@@ -69,6 +70,14 @@ SAMPLE_DATA: dict[str, Any] = {
         },
     },
     "energy": {"totalEnergyUse": "0.04 kWh", "totalCo2Emission": "0.02 kgs"},
+    # Shape from rest/v1/diagnostic/runtime_calibration. The testResult text of a
+    # finished run is not verified yet, so this sample only exercises the mapping.
+    "calibration": {
+        "runtimeHour": 1,
+        "runtimeMinute": 5,
+        "date": "2026-11-30 16:00",
+        "testResult": "NONE",
+    },
     "events": [{"description": "Battery is not present, the UPS cannot provide."}],
 }
 
@@ -104,7 +113,15 @@ EXPECTED: dict[str, Any] = {
     "co2_total": 0.02,
     "last_event": "Battery is not present, the UPS cannot provide.",
     "warning_count": 1,
+    "runtime_estimate": 3900,
+    "runtime_calibration_date": "2026-11-30 16:00",
+    "runtime_calibration_result": "NONE",
 }
+
+
+def test_runtime_estimate_is_none_before_first_run() -> None:
+    no_run = {"runtimeHour": 0, "runtimeMinute": 0, "date": None, "testResult": "NONE"}
+    assert _runtime_seconds(no_run) is None
 
 
 def test_sensor_keys_are_unique() -> None:

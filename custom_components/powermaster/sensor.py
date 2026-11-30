@@ -63,6 +63,7 @@ ENDPOINTS: dict[str, str] = {
     "configuration": "rest/v1/ups/configuration/all",
     "energy": "rest/v1/energyuse/metrics",
     "events": "rest/v1/eventlogs/report/recent",
+    "calibration": "rest/v1/diagnostic/runtime_calibration",
 }
 
 PLATFORM_SCHEMA = PLATFORM_SCHEMA.extend(
@@ -181,6 +182,15 @@ def _text_or_none(value: Any) -> str | None:
         return None
     text = str(value).strip()
     return text if text and text != "---" else None
+
+
+def _runtime_seconds(calibration: dict[str, Any]) -> int | None:
+    """Runtime from the last calibration run; None until a run has finished."""
+    if not calibration.get("date"):
+        return None
+    return (
+        int(calibration["runtimeHour"]) * 3600 + int(calibration["runtimeMinute"]) * 60
+    )
 
 
 def _battery_replaced(spec: dict[str, Any]) -> str | None:
@@ -452,11 +462,37 @@ _OTHER_SENSORS: tuple[PMSensorDescription, ...] = (
     ),
 )
 
+_CALIBRATION_SENSORS: tuple[PMSensorDescription, ...] = (
+    PMSensorDescription(
+        key="runtime_estimate",
+        name="Runtime estimate",
+        value_fn=lambda d: _runtime_seconds(d["calibration"]),
+        native_unit_of_measurement=UnitOfTime.SECONDS,
+        device_class=SensorDeviceClass.DURATION,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    PMSensorDescription(
+        key="runtime_calibration_date",
+        name="Runtime calibration date",
+        value_fn=lambda d: _text_or_none(d["calibration"]["date"]),
+        numeric=False,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    PMSensorDescription(
+        key="runtime_calibration_result",
+        name="Runtime calibration result",
+        value_fn=lambda d: _text_or_none(d["calibration"]["testResult"]),
+        numeric=False,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+)
+
 SENSORS: tuple[PMSensorDescription, ...] = (
     *_STATUS_SENSORS,
     *_SPEC_SENSORS,
     *_CONFIG_SENSORS,
     *_OTHER_SENSORS,
+    *_CALIBRATION_SENSORS,
 )
 
 
