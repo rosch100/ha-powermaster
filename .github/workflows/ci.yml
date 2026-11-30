@@ -1,10 +1,4 @@
-# CI aligned with home-assistant/core and hacs/integration practices:
-# - workflow-level permissions: {} (least privilege; grant per job)
-# - actions pinned by commit SHA with version comments
-# - persist-credentials: false on checkout
-# - concurrency keyed by PR number
-# - ubuntu-24.04, job timeouts, workflow_dispatch inputs
-# - required check names preserved for ruleset: Ruff, pytest, HACS validate, hassfest
+# Thin caller of the shared CI in rosch100/ha-integration-common.
 name: CI
 run-name: >-
   ${{ github.event_name == 'workflow_dispatch'
@@ -31,157 +25,19 @@ on:
         default: false
         type: boolean
 
-env:
-  PYTHON_VERSION: "3.14"
-  RUFF_OUTPUT_FORMAT: github
-
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
-# Empty top-level permissions; each job declares the minimum it needs.
 permissions: {}
 
 jobs:
-  ruff:
-    name: Ruff
-    if: github.event_name != 'schedule'
-    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '["ubuntu-24.04"]') }}
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - name: Check out code from GitHub
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Run Ruff check
-        uses: astral-sh/ruff-action@278981a28ce3188b1e39527901f38254bf3aac89 # v4.1.0
-        with:
-          args: check
-          src: custom_components tests
-
-      - name: Run Ruff format check
-        uses: astral-sh/ruff-action@278981a28ce3188b1e39527901f38254bf3aac89 # v4.1.0
-        with:
-          args: format --check
-          src: custom_components tests
-
-  pytest:
-    name: pytest
-    if: |
-      github.event_name != 'schedule'
-      && github.event.inputs.lint-only != 'true'
-    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '["ubuntu-24.04"]') }}
-    timeout-minutes: 20
-    permissions:
-      contents: read
-    steps:
-      - name: Check out code from GitHub
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Python ${{ env.PYTHON_VERSION }}
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-          cache: pip
-          cache-dependency-path: scripts/requirements-test.txt
-
-      - name: Install test dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r scripts/requirements-test.txt
-
-      - name: Run tests with coverage
-        if: github.event.inputs.skip-coverage != 'true'
-        run: pytest tests/ --cov=custom_components/powermaster --cov-report=term-missing -q
-
-      - name: Run tests without coverage
-        if: github.event.inputs.skip-coverage == 'true'
-        run: pytest tests/ -q
-
-  hacs:
-    name: HACS validate
-    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '["ubuntu-24.04"]') }}
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      # hacs/action may post a PR comment when comment: true
-      pull-requests: write
-    steps:
-      - name: Check out code from GitHub
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      # GitHub's license detection can lag behind for PRs; for PRs we ignore
-      # only the license check to avoid blocking CI until the default branch
-      # metadata is updated.
-      - name: HACS validation (pull request)
-        if: github.event_name == 'pull_request'
-        uses: hacs/action@d556e736723344f83838d08488c983a15381059a # 22.5.0
-        with:
-          category: integration
-          comment: true
-          ignore: license
-
-      - name: HACS validation
-        if: github.event_name != 'pull_request'
-        uses: hacs/action@d556e736723344f83838d08488c983a15381059a # 22.5.0
-        with:
-          category: integration
-          comment: false
-
-  hassfest:
-    name: hassfest
-    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '["ubuntu-24.04"]') }}
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - name: Check out code from GitHub
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Run hassfest
-        uses: home-assistant/actions/hassfest@9e9565e68f5a70d874202871f4c4064d23814235 # master
-
-  # Single gate for humans/agents; individual jobs stay required in ruleset.
   ci:
-    name: CI
-    if: always()
-    needs:
-      - ruff
-      - pytest
-      - hacs
-      - hassfest
-    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '["ubuntu-24.04"]') }}
-    timeout-minutes: 5
-    permissions: {}
-    steps:
-      - name: Check job results
-        env:
-          RUFF: ${{ needs.ruff.result }}
-          PYTEST: ${{ needs.pytest.result }}
-          HACS: ${{ needs.hacs.result }}
-          HASSFEST: ${{ needs.hassfest.result }}
-        run: |
-          set -euo pipefail
-          failed=0
-          for name_result in "ruff:${RUFF}" "pytest:${PYTEST}" "hacs:${HACS}" "hassfest:${HASSFEST}"; do
-            name="${name_result%%:*}"
-            result="${name_result##*:}"
-            echo "${name}=${result}"
-            case "${result}" in
-              success|skipped) ;;
-              *)
-                echo "::error::Required job '${name}' finished with '${result}'"
-                failed=1
-                ;;
-            esac
-          done
-          exit "${failed}"
+    uses: rosch100/ha-integration-common/.github/workflows/ha-ci.yml@56c74ef13443f37507c0bc050664755dda40b824 # v1.0.0
+    permissions:
+      contents: read
+      pull-requests: write
+    with:
+      domain: powermaster
+      lint-only: ${{ github.event.inputs.lint-only == 'true' }}
+      skip-coverage: ${{ github.event.inputs.skip-coverage == 'true' }}

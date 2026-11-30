@@ -1,5 +1,6 @@
 # Python
 .ruff_cache/
+.pytest_cache/
 .coverage
 htmlcov/
 __pycache__/
@@ -16,44 +17,9 @@ venv/
 env/
 ENV/
 
-# Lokale Entwicklungsdateien und Skripte
-toggle_fritz_vpn.py
-dev_utils.py
-ha_client.py
-list_appletv_apps.py
-monitor_apple_tv.py
-deploy.sh
-
-# Ad-hoc test scripts (pytest suite lives in tests/)
-/test_*.py
-/scripts/test_*.py
-
-# Konfigurationsdateien (lokal, enthalten möglicherweise Secrets)
-config.yaml
-ha_config.yaml
-automations_AppleTV.yaml
-shell_commands_AppleTV.yaml
-
-# Analyse- und Dokumentationsdateien (lokal)
-CHANGELOG.md
-ANALYSE_HA_FRITZBOX_VPN.md
-FRITZBOX_TOOLS_QUELLEN.md
-CUSTOM_COMPONENT_ZUSAMMENFASSUNG.md
-REPOSITORY_STRUKTUR.md
-README_DEV.md
-README_HA_INTEGRATION.md
-INSTALLATION_HA.md
-CHANGELOG_HA.md
-KONFIGURATION_ABGESCHLOSSEN.md
-example_custom_component.py
-
-# Requirements (nicht für Custom Component benötigt)
-requirements.txt
-
 # IDE
 .vscode/
 .idea/
-fritzbox-vpn.code-workspace
 *.swp
 *.swo
 *~
@@ -70,9 +36,40 @@ secrets.yaml
 .env
 scripts/.env
 
-# Archiv-Verzeichnis (lokale Entwicklungsdateien)
-archive/
-
 # Brands Repository (lokales Clone)
 brands/
 brands_repo_files/
+
+# Projektspezifisch (ha-powermaster)
+# Lokale Entwicklungsdateien und Skripte
+toggle_fritz_vpn.py
+dev_utils.py
+ha_client.py
+list_appletv_apps.py
+monitor_apple_tv.py
+deploy.sh
+# Ad-hoc test scripts (pytest suite lives in tests/)
+/test_*.py
+/scripts/test_*.py
+# Konfigurationsdateien (lokal, enthalten möglicherweise Secrets)
+config.yaml
+ha_config.yaml
+automations_AppleTV.yaml
+shell_commands_AppleTV.yaml
+# Analyse- und Dokumentationsdateien (lokal)
+CHANGELOG.md
+ANALYSE_HA_FRITZBOX_VPN.md
+FRITZBOX_TOOLS_QUELLEN.md
+CUSTOM_COMPONENT_ZUSAMMENFASSUNG.md
+REPOSITORY_STRUKTUR.md
+README_DEV.md
+README_HA_INTEGRATION.md
+INSTALLATION_HA.md
+CHANGELOG_HA.md
+KONFIGURATION_ABGESCHLOSSEN.md
+example_custom_component.py
+# Requirements (nicht für Custom Component benötigt)
+requirements.txt
+fritzbox-vpn.code-workspace
+# Archiv-Verzeichnis (lokale Entwicklungsdateien)
+archive/
