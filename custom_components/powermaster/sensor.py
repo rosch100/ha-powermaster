@@ -1,24 +1,18 @@
 """PowerMaster+ UPS sensors.
 
-Logs in the same way as the PowerMaster+ web UI (AES-CBC challenge), then reads
-the read-only REST endpoints listed in ENDPOINTS once per interval.
+Entities are created from the config entry. A YAML `sensor: platform: powermaster`
+block is only imported into a config entry.
 """
 
 from __future__ import annotations
 
 import logging
-import random
 import re
-import string
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import timedelta
 from typing import Any
 
-import aiohttp
 import voluptuous as vol
-from cryptography.hazmat.primitives import padding
-from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from homeassistant.components.sensor import (
     PLATFORM_SCHEMA,
     SensorDeviceClass,
@@ -26,6 +20,7 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
+from homeassistant.config_entries import SOURCE_IMPORT
 from homeassistant.const import (
     CONF_HOST,
     CONF_PASSWORD,
@@ -41,56 +36,25 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.typing import ConfigType, DiscoveryInfoType
-from homeassistant.helpers.update_coordinator import (
-    CoordinatorEntity,
-    DataUpdateCoordinator,
-    UpdateFailed,
-)
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
+
+from . import PowerMasterConfigEntry
+from .const import DEFAULT_PORT, DOMAIN
+from .coordinator import PowerMasterCoordinator
 
 _LOGGER = logging.getLogger(__name__)
-
-SCAN_INTERVAL = timedelta(seconds=60)
-ALPHABET = string.ascii_letters + string.digits
-
-# Read-only endpoints. Keys are the names used inside the coordinator data.
-ENDPOINTS: dict[str, str] = {
-    "status": "rest/v1/ups/status",
-    "spec": "rest/v1/ups/spec",
-    "summary": "rest/v1/ups/summary",
-    "configuration": "rest/v1/ups/configuration/all",
-    "energy": "rest/v1/energyuse/metrics",
-    "events": "rest/v1/eventlogs/report/recent",
-    "calibration": "rest/v1/diagnostic/runtime_calibration",
-}
 
 PLATFORM_SCHEMA = PLATFORM_SCHEMA.extend(
     {
         vol.Required(CONF_HOST): cv.string,
-        vol.Optional(CONF_PORT, default=3052): cv.port,
+        vol.Optional(CONF_PORT, default=DEFAULT_PORT): cv.port,
         vol.Required(CONF_USERNAME): cv.string,
         vol.Required(CONF_PASSWORD): cv.string,
     }
 )
-
-
-def _aes_encrypt(text: str, key: str) -> str:
-    """AES-CBC, key == iv, PKCS7, uppercase hex (matches the web UI)."""
-    k = key.encode("utf-8")
-    padder = padding.PKCS7(128).padder()
-    data = padder.update(text.encode("utf-8")) + padder.finalize()
-    encryptor = Cipher(algorithms.AES(k), modes.CBC(k)).encryptor()
-    return (encryptor.update(data) + encryptor.finalize()).hex().upper()
-
-
-def _aes_decrypt(hex_text: str, key: str) -> str:
-    k = key.encode("utf-8")
-    decryptor = Cipher(algorithms.AES(k), modes.CBC(k)).decryptor()
-    padded = decryptor.update(bytes.fromhex(hex_text)) + decryptor.finalize()
-    unpadder = padding.PKCS7(128).unpadder()
-    return (unpadder.update(padded) + unpadder.finalize()).decode("utf-8")
 
 
 def _number(value: Any) -> float | None:
@@ -99,71 +63,6 @@ def _number(value: Any) -> float | None:
         return None
     match = re.search(r"-?\d+(?:\.\d+)?", str(value))
     return float(match.group()) if match else None
-
-
-class PowerMasterClient:
-    """Login and read access for PowerMaster+."""
-
-    def __init__(
-        self,
-        session: aiohttp.ClientSession,
-        base_url: str,
-        username: str,
-        password: str,
-    ) -> None:
-        self._session = session
-        self._base = base_url
-        self._username = username
-        self._password = password
-        self._auth: str | None = None
-
-    async def _login(self) -> None:
-        challenge = "".join(random.choice(ALPHABET) for _ in range(16))
-        async with self._session.post(
-            f"{self._base}rest/v1/assets/rnd",
-            data=challenge,
-            headers={"Content-Type": "text/plain"},
-        ) as resp:
-            if resp.status != 200:
-                raise UpdateFailed(f"challenge request failed: HTTP {resp.status}")
-            encrypted_key = (await resp.text()).strip()
-        session_key = _aes_decrypt(encrypted_key, challenge)
-
-        payload = {
-            "userName": _aes_encrypt(self._username, session_key),
-            "password": _aes_encrypt(self._password, session_key),
-        }
-        async with self._session.post(
-            f"{self._base}rest/v1/login/verify",
-            json=payload,
-        ) as resp:
-            if resp.status != 200:
-                raise UpdateFailed(f"login failed: HTTP {resp.status}")
-            auth = resp.headers.get("Authorization")
-        if not auth:
-            raise UpdateFailed("login returned no Authorization header")
-        self._auth = auth
-
-    async def _get(self, path: str) -> Any:
-        """GET a JSON endpoint, logging in again if the token expired."""
-        for attempt in range(2):
-            if self._auth is None:
-                await self._login()
-            async with self._session.get(
-                f"{self._base}{path}",
-                headers={"Authorization": self._auth or ""},
-            ) as resp:
-                if resp.status in (401, 403) and attempt == 0:
-                    self._auth = None
-                    continue
-                if resp.status != 200:
-                    raise UpdateFailed(f"{path} failed: HTTP {resp.status}")
-                return await resp.json()
-        raise UpdateFailed(f"{path} failed after re-login")
-
-    async def get_data(self) -> dict[str, Any]:
-        """Return all endpoints in ENDPOINTS, keyed by their names."""
-        return {name: await self._get(path) for name, path in ENDPOINTS.items()}
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -502,51 +401,62 @@ async def async_setup_platform(
     async_add_entities: AddEntitiesCallback,
     discovery_info: DiscoveryInfoType | None = None,
 ) -> None:
-    base_url = f"http://{config[CONF_HOST]}:{config[CONF_PORT]}/local/"
-    client = PowerMasterClient(
-        async_get_clientsession(hass),
-        base_url,
-        config[CONF_USERNAME],
-        config[CONF_PASSWORD],
+    """Import the YAML configuration into a config entry."""
+    _LOGGER.warning(
+        "PowerMaster+ YAML configuration is deprecated; it is imported into the UI. "
+        "Remove the `platform: powermaster` block from configuration.yaml afterwards"
+    )
+    hass.async_create_task(
+        hass.config_entries.flow.async_init(
+            DOMAIN,
+            context={"source": SOURCE_IMPORT},
+            data={
+                CONF_HOST: config[CONF_HOST],
+                CONF_PORT: config[CONF_PORT],
+                CONF_USERNAME: config[CONF_USERNAME],
+                CONF_PASSWORD: config[CONF_PASSWORD],
+            },
+        )
     )
 
-    async def _async_update() -> dict[str, Any]:
-        try:
-            return await client.get_data()
-        except (aiohttp.ClientError, TimeoutError) as err:
-            raise UpdateFailed(f"PowerMaster+ not reachable: {err}") from err
 
-    coordinator = DataUpdateCoordinator(
-        hass,
-        _LOGGER,
-        name="powermaster",
-        update_method=_async_update,
-        update_interval=SCAN_INTERVAL,
-    )
-    await coordinator.async_refresh()
-
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: PowerMasterConfigEntry,
+    async_add_entities: AddEntitiesCallback,
+) -> None:
+    """Create the sensors of a config entry."""
+    coordinator = entry.runtime_data
     async_add_entities(
-        PowerMasterSensor(coordinator, description, config[CONF_HOST])
+        PowerMasterSensor(coordinator, description, entry.data[CONF_HOST])
         for description in SENSORS
     )
 
 
-class PowerMasterSensor(CoordinatorEntity[DataUpdateCoordinator], SensorEntity):
+class PowerMasterSensor(CoordinatorEntity[PowerMasterCoordinator], SensorEntity):
     """One PowerMaster+ value."""
 
     entity_description: PMSensorDescription
 
     def __init__(
         self,
-        coordinator: DataUpdateCoordinator,
+        coordinator: PowerMasterCoordinator,
         description: PMSensorDescription,
         host: str,
     ) -> None:
         super().__init__(coordinator)
         self._description = description
         self.entity_description = description
-        self._attr_name = f"PowerMaster {description.name}"
+        # Device "PowerMaster" + entity name "Input voltage" yields the entity ID
+        # sensor.powermaster_input_voltage, as the YAML setup did before.
+        self._attr_has_entity_name = True
+        self._attr_name = description.name
         self._attr_unique_id = f"powermaster_{host}_{description.key}"
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, host)},
+            manufacturer="PowerWalker",
+            name="PowerMaster",
+        )
 
     @property
     def native_value(self) -> Any:

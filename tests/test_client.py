@@ -5,13 +5,14 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from custom_components.powermaster.sensor import (
+from custom_components.powermaster.client import (
     ENDPOINTS,
+    PowerMasterAuthError,
     PowerMasterClient,
+    PowerMasterError,
     _aes_decrypt,
     _aes_encrypt,
 )
-from homeassistant.helpers.update_coordinator import UpdateFailed
 
 SESSION_KEY = "fedcba9876543210"
 TOKEN = "Bearer test-token"
@@ -97,12 +98,24 @@ async def test_relogin_after_expired_token() -> None:
     assert server.status_calls == 2
 
 
-async def test_login_failure_raises_update_failed() -> None:
+async def test_login_failure_raises_auth_error() -> None:
     class RejectingServer(FakePowerMaster):
         def post(self, url: str, **kwargs: Any) -> FakeResponse:
             if url.endswith("rest/v1/login/verify"):
                 return FakeResponse(401)
             return super().post(url, **kwargs)
 
-    with pytest.raises(UpdateFailed, match="login failed: HTTP 401"):
+    with pytest.raises(PowerMasterAuthError, match="login failed: HTTP 401"):
         await _client(RejectingServer(status_codes=[])).get_data()
+
+
+async def test_other_login_error_is_not_an_auth_error() -> None:
+    class BrokenServer(FakePowerMaster):
+        def post(self, url: str, **kwargs: Any) -> FakeResponse:
+            if url.endswith("rest/v1/login/verify"):
+                return FakeResponse(500)
+            return super().post(url, **kwargs)
+
+    with pytest.raises(PowerMasterError) as err:
+        await _client(BrokenServer(status_codes=[])).get_data()
+    assert not isinstance(err.value, PowerMasterAuthError)

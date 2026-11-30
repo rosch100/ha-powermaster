@@ -195,7 +195,7 @@ def test_entity_reports_value_and_unique_id() -> None:
     entity = _entity("input_voltage", SAMPLE_DATA)
     assert entity.native_value == pytest.approx(231.5)
     assert entity.unique_id == "powermaster_192.168.254.3_input_voltage"
-    assert entity.name == "PowerMaster Input voltage"
+    assert entity.name == "Input voltage"
 
 
 def test_entity_text_state() -> None:

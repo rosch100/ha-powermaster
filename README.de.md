@@ -22,6 +22,15 @@ Die Integration meldet sich wie die Weboberfläche am lokalen PowerMaster+-Diens
 
 Geräteinformationen, Konfiguration und Warnungen sind Diagnose-Entitäten.
 
+## Einrichtung
+
+1. Öffne **Einstellungen → Geräte & Dienste → Integration hinzufügen** und wähle **PowerMaster+**.
+2. Gib den Host (zum Beispiel `192.168.254.3`), den Port (`3052`) und ein Administratorkonto von PowerMaster+ ein.
+
+Schlägt die Anmeldung später fehl (zum Beispiel nach einer Passwortänderung), fragt Home Assistant nach dem neuen Passwort.
+
+Eine bestehende YAML-Konfiguration (`sensor: platform: powermaster`) wird automatisch in die Oberfläche übernommen. Entferne danach den YAML-Block.
+
 ## Voraussetzungen
 
 - Home Assistant 2026.1.0 oder neuer

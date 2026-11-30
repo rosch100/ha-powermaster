@@ -1,0 +1,32 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "PowerMaster+ verbinden",
+        "description": "Gib die Adresse des PowerMaster+-Webdienstes und ein Administratorkonto ein.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "username": "Benutzername",
+          "password": "Passwort"
+        }
+      },
+      "reauth_confirm": {
+        "title": "PowerMaster+ erneut anmelden",
+        "description": "Das Passwort für {host} wurde abgelehnt. Gib das aktuelle Passwort ein.",
+        "data": {
+          "password": "Passwort"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "PowerMaster+ ist nicht erreichbar. Prüfe Host und Port.",
+      "invalid_auth": "Anmeldung fehlgeschlagen. Prüfe Benutzername und Passwort."
+    },
+    "abort": {
+      "already_configured": "Dieses PowerMaster+ ist bereits eingerichtet.",
+      "invalid_auth": "Anmeldung fehlgeschlagen. Prüfe Benutzername und Passwort.",
+      "reauth_successful": "Die erneute Anmeldung war erfolgreich."
+    }
+  }
+}

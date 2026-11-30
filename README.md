@@ -23,6 +23,15 @@ web UI does and reads the UPS status every 60 seconds.
 
 Device information, configuration and warning sensors are diagnostic entities.
 
+## Setup
+
+1. Open **Settings → Devices & services → Add integration** and choose **PowerMaster+**.
+2. Enter the host (for example `192.168.254.3`), the port (`3052`), and an administrator account of PowerMaster+.
+
+If the login fails later (for example after a password change), Home Assistant asks for the new password.
+
+An existing YAML configuration (`sensor: platform: powermaster`) is imported into the UI automatically. Remove the YAML block afterwards.
+
 ## Requirements
 
 - Home Assistant 2026.1.0 or newer

@@ -1,7 +1,8 @@
 """AES helpers must match the PowerMaster+ web UI (AES-CBC, key == iv, PKCS7)."""
 
 import pytest
-from custom_components.powermaster.sensor import _aes_decrypt, _aes_encrypt, _number
+from custom_components.powermaster.client import _aes_decrypt, _aes_encrypt
+from custom_components.powermaster.sensor import _number
 
 # Known answer, produced with Node.js crypto (aes-128-cbc, key == iv).
 KEY = "0123456789abcdef"

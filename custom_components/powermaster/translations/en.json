@@ -1,0 +1,32 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect PowerMaster+",
+        "description": "Enter the address of the PowerMaster+ web service and an administrator account.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "username": "Username",
+          "password": "Password"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate PowerMaster+",
+        "description": "The password for {host} was rejected. Enter the current password.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot connect to PowerMaster+. Check the host and port.",
+      "invalid_auth": "Login failed. Check the username and password."
+    },
+    "abort": {
+      "already_configured": "This PowerMaster+ is already configured.",
+      "invalid_auth": "Login failed. Check the username and password.",
+      "reauth_successful": "Re-authentication was successful."
+    }
+  }
+}
