@@ -23,7 +23,7 @@ Names follow the Home Assistant NUT integration where a value has an equivalent 
 | Last event / Warning count | text / count |
 | Runtime estimate / Runtime calibration date / Runtime calibration result | s / text |
 
-Diagnostic sensors (configuration, battery dates, calibration, CO2, last event and warnings) are disabled by default. Enable them under the entity settings if needed.
+Diagnostic sensors (configuration, battery dates, calibration, CO2, last event and warnings) are disabled by default. Battery voltage, battery runtime, and input frequency are disabled by default as well, as in the NUT integration. Enable them under the entity settings if needed.
 
 The device page shows the static UPS data: model (`500R`), rated power, and hardware version.
 

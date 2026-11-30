@@ -105,6 +105,7 @@ _STATUS_SENSORS: tuple[PMSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfFrequency.HERTZ,
         device_class=SensorDeviceClass.FREQUENCY,
         state_class=SensorStateClass.MEASUREMENT,
+        entity_registry_enabled_default=False,
     ),
     PMSensorDescription(
         key="input_state",
@@ -158,6 +159,7 @@ _STATUS_SENSORS: tuple[PMSensorDescription, ...] = (
         device_class=SensorDeviceClass.VOLTAGE,
         state_class=SensorStateClass.MEASUREMENT,
         requires_battery=True,
+        entity_registry_enabled_default=False,
     ),
     PMSensorDescription(
         key="battery_runtime",
@@ -167,6 +169,7 @@ _STATUS_SENSORS: tuple[PMSensorDescription, ...] = (
         device_class=SensorDeviceClass.DURATION,
         state_class=SensorStateClass.MEASUREMENT,
         requires_battery=True,
+        entity_registry_enabled_default=False,
     ),
     PMSensorDescription(
         key="battery_state",
@@ -392,7 +395,10 @@ class PowerMasterSensor(PowerMasterEntity, SensorEntity):
         )
         self.entity_description = description
         # As with the NUT integration: diagnostic values are disabled by default.
-        self._attr_entity_registry_enabled_default = description.entity_category is None
+        self._attr_entity_registry_enabled_default = (
+            description.entity_registry_enabled_default
+            and description.entity_category is None
+        )
 
     @property
     def native_value(self) -> Any:

@@ -22,7 +22,7 @@ Die Namen orientieren sich an der Home-Assistant-Integration NUT, wenn es dort e
 | CO2-Emission / Letztes Ereignis / Anzahl Warnungen | kg / Text / Anzahl |
 | Laufzeit-Schätzung / Datum und Ergebnis der Kalibrierung | s / Text |
 
-Diagnosesensoren (Konfiguration, Batteriedaten, Kalibrierung, CO2, letztes Ereignis und Warnungen) sind standardmäßig deaktiviert. Bei Bedarf in den Entitätseinstellungen aktivieren.
+Diagnosesensoren (Konfiguration, Batteriedaten, Kalibrierung, CO2, letztes Ereignis und Warnungen) sind standardmäßig deaktiviert. Batteriespannung, Batterielaufzeit und Eingangsfrequenz sind wie bei der NUT-Integration ebenfalls standardmäßig deaktiviert. Bei Bedarf in den Entitätseinstellungen aktivieren.
 
 Die Geräteseite zeigt die festen USV-Daten: Modell (`500R`), Nennleistung und Hardwareversion.
 

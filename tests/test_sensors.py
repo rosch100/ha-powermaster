@@ -210,10 +210,16 @@ def test_every_sensor_has_a_translated_name() -> None:
         assert set(names) == {sensor.key for sensor in SENSORS}, language
 
 
-def test_diagnostic_entities_are_disabled_by_default() -> None:
+# Disabled by default like the NUT integration: battery runtime and voltage, input frequency.
+DISABLED_BY_DEFAULT = {"battery_runtime", "battery_voltage", "input_frequency"}
+
+
+def test_entities_are_disabled_by_default_like_nut() -> None:
     for sensor in SENSORS:
         entity = _entity(sensor.key, SAMPLE_DATA)
-        expected = sensor.entity_category is None
+        expected = (
+            sensor.entity_category is None and sensor.key not in DISABLED_BY_DEFAULT
+        )
         assert entity.entity_registry_enabled_default is expected, sensor.key
 
 

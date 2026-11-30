@@ -140,7 +140,7 @@ rules:
     status: done
   entity-disabled-by-default:
     status: done
-    comment: Diagnostic sensors are disabled by default.
+    comment: Diagnostic sensors, battery voltage, battery runtime, and input frequency are disabled by default, as in the NUT integration.
   entity-translations:
     status: done
     comment: Names come from strings.json and translations/en.json and de.json.
