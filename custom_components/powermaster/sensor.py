@@ -35,6 +35,7 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -70,6 +71,13 @@ def _number(value: Any) -> float | None:
 class PMSensorDescription(SensorEntityDescription):
     value_fn: Callable[[dict[str, Any]], Any]
     numeric: bool = True
+    # Values that only exist with a battery installed; unavailable without one.
+    requires_battery: bool = False
+
+
+def _battery_present(data: dict[str, Any]) -> bool:
+    """True when the UPS reports a battery (not 'Not Present')."""
+    return data["status"]["battery"]["stateText"] != "Not Present"
 
 
 def _first(values: Any) -> Any:
@@ -163,6 +171,7 @@ _STATUS_SENSORS: tuple[PMSensorDescription, ...] = (
         native_unit_of_measurement=PERCENTAGE,
         device_class=SensorDeviceClass.BATTERY,
         state_class=SensorStateClass.MEASUREMENT,
+        requires_battery=True,
     ),
     PMSensorDescription(
         key="battery_voltage",
@@ -171,6 +180,7 @@ _STATUS_SENSORS: tuple[PMSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfElectricPotential.VOLT,
         device_class=SensorDeviceClass.VOLTAGE,
         state_class=SensorStateClass.MEASUREMENT,
+        requires_battery=True,
     ),
     PMSensorDescription(
         key="battery_runtime",
@@ -179,6 +189,7 @@ _STATUS_SENSORS: tuple[PMSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfTime.SECONDS,
         device_class=SensorDeviceClass.DURATION,
         state_class=SensorStateClass.MEASUREMENT,
+        requires_battery=True,
     ),
     PMSensorDescription(
         key="battery_state",
@@ -201,6 +212,7 @@ _SPEC_SENSORS: tuple[PMSensorDescription, ...] = (
         value_fn=lambda d: _battery_replaced(d["spec"]),
         numeric=False,
         entity_category=EntityCategory.DIAGNOSTIC,
+        requires_battery=True,
     ),
     PMSensorDescription(
         key="next_battery_replacement",
@@ -263,6 +275,7 @@ _CONFIG_SENSORS: tuple[PMSensorDescription, ...] = (
         ),
         native_unit_of_measurement=PERCENTAGE,
         entity_category=EntityCategory.DIAGNOSTIC,
+        requires_battery=True,
     ),
     PMSensorDescription(
         key="battery_test_period",
@@ -273,6 +286,7 @@ _CONFIG_SENSORS: tuple[PMSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfTime.SECONDS,
         device_class=SensorDeviceClass.DURATION,
         entity_category=EntityCategory.DIAGNOSTIC,
+        requires_battery=True,
     ),
 )
 
@@ -283,14 +297,12 @@ _OTHER_SENSORS: tuple[PMSensorDescription, ...] = (
         value_fn=lambda d: _number(d["energy"]["totalEnergyUse"]),
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         device_class=SensorDeviceClass.ENERGY,
-        state_class=SensorStateClass.TOTAL,
     ),
     PMSensorDescription(
         key="co2_total",
         name="CO2 emission",
         value_fn=lambda d: _number(d["energy"]["totalCo2Emission"]),
         native_unit_of_measurement="kg",
-        state_class=SensorStateClass.TOTAL,
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
     PMSensorDescription(
@@ -319,6 +331,7 @@ _CALIBRATION_SENSORS: tuple[PMSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfTime.SECONDS,
         device_class=SensorDeviceClass.DURATION,
         entity_category=EntityCategory.DIAGNOSTIC,
+        requires_battery=True,
     ),
     PMSensorDescription(
         key="runtime_calibration_date",
@@ -326,6 +339,7 @@ _CALIBRATION_SENSORS: tuple[PMSensorDescription, ...] = (
         value_fn=lambda d: _text_or_none(d["calibration"]["date"]),
         numeric=False,
         entity_category=EntityCategory.DIAGNOSTIC,
+        requires_battery=True,
     ),
     PMSensorDescription(
         key="runtime_calibration_result",
@@ -333,6 +347,7 @@ _CALIBRATION_SENSORS: tuple[PMSensorDescription, ...] = (
         value_fn=lambda d: _text_or_none(d["calibration"]["testResult"]),
         numeric=False,
         entity_category=EntityCategory.DIAGNOSTIC,
+        requires_battery=True,
     ),
 )
 
@@ -385,10 +400,24 @@ async def async_setup_entry(
             registry.async_remove(registry_entry.entity_id)
 
     device_info = _device_info(entry, coordinator.data["spec"])
+    _sync_device_name(hass, host, device_info["name"])
     async_add_entities(
         PowerMasterSensor(coordinator, description, host, device_info)
         for description in SENSORS
     )
+
+
+def _sync_device_name(hass: HomeAssistant, host: str, name: str) -> None:
+    """Home Assistant applies a device name only when the device is created.
+
+    Devices created by an earlier version keep their old name, so it is updated
+    here. A name the user set in Home Assistant (name_by_user) is kept.
+    """
+    registry = dr.async_get(hass)
+    device = registry.async_get_device(identifiers={(DOMAIN, host)})
+    if device is None or device.name_by_user is not None or device.name == name:
+        return
+    registry.async_update_device(device.id, name=name)
 
 
 def _device_info(entry: PowerMasterConfigEntry, spec: dict[str, Any]) -> DeviceInfo:
@@ -397,7 +426,7 @@ def _device_info(entry: PowerMasterConfigEntry, spec: dict[str, Any]) -> DeviceI
     return DeviceInfo(
         identifiers={(DOMAIN, host)},
         manufacturer="PowerWalker",
-        name="PowerMaster",
+        name=f"PowerMaster {spec['upsModel']}",
         model=_text_or_none(spec["upsModel"]),
         model_id=_text_or_none(spec["ratingPower"]),
         hw_version=_text_or_none(spec["hardwareVersion"]),
@@ -426,6 +455,14 @@ class PowerMasterSensor(CoordinatorEntity[PowerMasterCoordinator], SensorEntity)
         self._attr_name = description.name
         self._attr_unique_id = f"powermaster_{host}_{description.key}"
         self._attr_device_info = device_info
+
+    @property
+    def available(self) -> bool:
+        if not super().available:
+            return False
+        if self._description.requires_battery:
+            return _battery_present(self.coordinator.data)
+        return True
 
     @property
     def native_value(self) -> Any:

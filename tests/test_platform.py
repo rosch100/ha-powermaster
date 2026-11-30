@@ -32,7 +32,7 @@ async def test_yaml_import_creates_entry_and_sensors(
     assert entries[0].state is ConfigEntryState.LOADED
     assert entries[0].unique_id == "192.168.254.3"
 
-    state = hass.states.get("sensor.powermaster_input_voltage")
+    state = hass.states.get("sensor.powermaster_500r_input_voltage")
     assert state is not None
     assert state.state == "231.5"
 

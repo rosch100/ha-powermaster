@@ -1,5 +1,6 @@
 """Sensor value mapping against payloads shaped like the PowerMaster+ REST API."""
 
+import copy
 from typing import Any
 from unittest.mock import MagicMock
 
@@ -151,6 +152,40 @@ def test_static_device_data_is_not_a_sensor() -> None:
         "hardware_version",
     ):
         assert removed not in keys
+
+
+BATTERY_KEYS = {
+    "battery_capacity",
+    "battery_voltage",
+    "battery_runtime",
+    "battery_replaced",
+    "low_battery_threshold",
+    "battery_test_period",
+    "runtime_estimate",
+    "runtime_calibration_date",
+    "runtime_calibration_result",
+}
+
+
+def test_battery_values_are_unavailable_without_battery() -> None:
+    """'Not Present' means the readings are not real, so the entities are unavailable."""
+    for key in BATTERY_KEYS:
+        assert _entity(key, SAMPLE_DATA).available is False, key
+    assert _entity("battery_state", SAMPLE_DATA).available is True
+    assert _entity("energy_total", SAMPLE_DATA).available is True
+
+
+def test_battery_values_are_available_with_battery() -> None:
+    data = copy.deepcopy(SAMPLE_DATA)
+    data["status"]["battery"]["stateText"] = "Normal"
+    for key in BATTERY_KEYS:
+        assert _entity(key, data).available is True, key
+
+
+def test_energy_is_not_a_lifetime_counter() -> None:
+    """The energy counter restarts with the communication window; no TOTAL state."""
+    energy = next(s for s in SENSORS if s.key == "energy_total")
+    assert energy.state_class is None
 
 
 def test_diagnostic_sensors_are_marked() -> None:

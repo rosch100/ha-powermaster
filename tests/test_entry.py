@@ -32,12 +32,33 @@ async def test_device_info_comes_from_ups_spec(
         identifiers={(DOMAIN, "192.168.254.3")}
     )
     assert device is not None
-    assert device.name == "PowerMaster"
+    assert device.name == "PowerMaster 500R"
     assert device.manufacturer == "PowerWalker"
     assert device.model == "500R"
     assert device.model_id == "500 VA / 300 W"
     assert device.hw_version == "1.0.2"
     assert device.configuration_url == "http://192.168.254.3:3052/local/"
+
+
+async def test_existing_device_gets_model_name(
+    hass: HomeAssistant, enable_custom_integrations: None, fake_api: None
+) -> None:
+    """A device created by an earlier version gets the new name."""
+    entry = MockConfigEntry(domain=DOMAIN, unique_id="192.168.254.3", data=ENTRY_DATA)
+    entry.add_to_hass(hass)
+    registry = dr.async_get(hass)
+    registry.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, "192.168.254.3")},
+        name="PowerMaster",
+    )
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    device = registry.async_get_device(identifiers={(DOMAIN, "192.168.254.3")})
+    assert device is not None
+    assert device.name == "PowerMaster 500R"
 
 
 async def test_orphaned_entities_are_removed(
