@@ -7,7 +7,7 @@ Die Integration meldet sich wie die Weboberfläche am lokalen PowerMaster+-Diens
 
 ## Sensoren
 
-Die Namen orientieren sich an der Home-Assistant-Integration NUT, wenn es dort einen entsprechenden Wert gibt.
+Die Namen orientieren sich an der Home-Assistant-Integration NUT, wenn es dort einen entsprechenden Wert gibt. Die Entity-IDs setzen sich aus dem Gerätenamen und dem englischen Namen des Sensors zusammen, zum Beispiel `sensor.powermaster_500r_input_status_mains`.
 
 Aktiv sind die Zustände von USV, Netz und Batterie, die Restlaufzeit, die Ausgangslast, der Energieverbrauch und die berechneten Herunterfahr-Werte. Frequenzen und die Ausgangsspannung sind deaktiviert. Die Werte mit „(Gerät)“ stehen in der Kategorie Diagnose, weil Home Assistant Sensoren nicht in der Kategorie Konfiguration zulässt.
 
@@ -127,14 +127,14 @@ alias: "PowerMaster: Netzausfall"
 triggers:
   - trigger: template
     value_template: >-
-      {{ states('sensor.powermaster_500r_input_state')
+      {{ states('sensor.powermaster_500r_input_status_mains')
          not in ['Normal', 'unavailable', 'unknown'] }}
 actions:
   - action: notify.send_message
     target:
       entity_id: notify.mein_geraet
     data:
-      message: "Eingangsstatus (Netz): {{ states('sensor.powermaster_500r_input_state') }}"
+      message: "Eingangsstatus (Netz): {{ states('sensor.powermaster_500r_input_status_mains') }}"
 ```
 
 Benachrichtigung bei niedrigem Batteriestand (ohne Batterie ist der Sensor nicht verfügbar):
@@ -153,7 +153,7 @@ actions:
       message: "USV-Batteriestand liegt unter 25 Prozent."
 ```
 
-Ersetze `notify.mein_geraet` durch dein eigenes Benachrichtigungsziel. Die Entity-IDs verwenden den Gerätenamen `PowerMaster 500R`.
+Ersetze `notify.mein_geraet` durch dein eigenes Benachrichtigungsziel. Die Entity-IDs oben gelten für das Gerät `PowerMaster 500R`. Die IDs deines Geräts findest du unter **Einstellungen → Geräte & Dienste → PowerMaster+ → Entitäten**.
 
 ## Fehlersuche
 
