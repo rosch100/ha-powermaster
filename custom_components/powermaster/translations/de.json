@@ -48,7 +48,7 @@
         "name": "Eingangsfrequenz"
       },
       "input_state": {
-        "name": "Eingangsstatus"
+        "name": "Eingangsstatus (Netz)"
       },
       "output_voltage": {
         "name": "Ausgangsspannung"
@@ -72,7 +72,7 @@
         "name": "Restlaufzeit der Batterie"
       },
       "battery_state": {
-        "name": "Batteriestatus"
+        "name": "Batteriezustand"
       },
       "ups_state": {
         "name": "USV-Status"
@@ -84,16 +84,16 @@
         "name": "Nächster Batteriewechsel"
       },
       "output_voltage_setpoint": {
-        "name": "Nominale Ausgangsspannung"
+        "name": "Nominale Ausgangsspannung (Gerät)"
       },
       "frequency_mode": {
-        "name": "Frequenzmodus"
+        "name": "Frequenzmodus (Gerät)"
       },
       "utility_voltage_upper": {
-        "name": "Obere Umschaltschwelle"
+        "name": "Obere Umschaltschwelle (Gerät)"
       },
       "utility_voltage_lower": {
-        "name": "Untere Umschaltschwelle"
+        "name": "Untere Umschaltschwelle (Gerät)"
       },
       "low_battery_threshold": {
         "name": "Schwelle schwache Batterie (Gerät)"
@@ -117,7 +117,7 @@
         "name": "Anzahl Warnungen"
       },
       "runtime_estimate": {
-        "name": "Laufzeit aus letzter Kalibrierung"
+        "name": "Kalibrierte Laufzeit"
       },
       "runtime_calibration_date": {
         "name": "Datum der Kalibrierung"

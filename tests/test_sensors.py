@@ -229,17 +229,29 @@ def test_every_sensor_has_a_translated_name() -> None:
         assert set(names) == {sensor.key for sensor in SENSORS}, language
 
 
-# Disabled by default like the NUT integration: battery runtime, battery voltage,
-# and input frequency.
-DISABLED_BY_DEFAULT = {"battery_runtime", "battery_voltage", "input_frequency"}
+# Enabled by default: the status of the UPS, mains and battery, the energy counter, and the
+# shutdown values. Everything else is disabled by default.
+ENABLED_BY_DEFAULT = {
+    "ups_state",
+    "input_voltage",
+    "input_state",
+    "output_load",
+    "output_state",
+    "battery_capacity",
+    "battery_runtime",
+    "battery_state",
+    "energy_total",
+    "low_battery_threshold",
+    "recommended_shutdown_time",
+    "battery_reserve",
+    "device_shutdown_time",
+}
 
 
-def test_entities_are_disabled_by_default_like_nut() -> None:
+def test_entities_are_enabled_only_when_listed() -> None:
     for sensor in SENSORS:
         entity = _entity(sensor.key, SAMPLE_DATA)
-        expected = (
-            sensor.entity_category is None and sensor.key not in DISABLED_BY_DEFAULT
-        )
+        expected = sensor.key in ENABLED_BY_DEFAULT
         assert entity.entity_registry_enabled_default is expected, sensor.key
 
 
@@ -250,10 +262,12 @@ def test_energy_is_not_a_lifetime_counter() -> None:
 
 
 def test_diagnostic_sensors_are_marked() -> None:
-    spec_keys = {"battery_replaced", "frequency_mode", "warning_count"}
+    spec_keys = {"battery_replaced", "warning_count"}
     by_key = {sensor.key: sensor for sensor in SENSORS}
     for key in spec_keys:
         assert by_key[key].entity_category is EntityCategory.DIAGNOSTIC
+    assert by_key["frequency_mode"].entity_category is EntityCategory.DIAGNOSTIC
+    assert by_key["recommended_shutdown_time"].entity_category is None
     assert by_key["input_voltage"].entity_category is None
 
 

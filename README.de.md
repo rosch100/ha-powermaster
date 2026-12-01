@@ -9,22 +9,44 @@ Die Integration meldet sich wie die Weboberfläche am lokalen PowerMaster+-Diens
 
 Die Namen orientieren sich an der Home-Assistant-Integration NUT, wenn es dort einen entsprechenden Wert gibt.
 
-| Sensor | Einheit |
-|---|---|
-| USV-Status | Text |
-| Eingangsspannung / Eingangsfrequenz / Eingangsstatus | V / Hz / Text |
-| Ausgangsspannung / Ausgangsfrequenz / Ausgangsstatus / Ausgangslast | V / Hz / Text / % |
-| Batterie-Ladung / Batteriespannung / Restlaufzeit der Batterie / Batteriestatus | % / V / s / Text |
-| Nominale Ausgangsspannung, Obere / Untere Umschaltschwelle, Frequenzmodus | V / V / Text |
-| Schwelle schwache Batterie (Gerät) / Intervall des Batterie-Selbsttests (Gerät) | % / s |
-| Batterie gewechselt am / Nächster Batteriewechsel | Text |
-| Energieverbrauch gesamt | kWh |
-| CO2-Emissionen gesamt / Letztes Ereignis / Anzahl Warnungen | kg / Text / Anzahl |
-| Laufzeit aus letzter Kalibrierung / Datum und Ergebnis der Kalibrierung | s / Text |
-| Erforderliche Herunterfahrzeit (Gerät) | s |
-| Berechnete Herunterfahrzeit (Soll) / Geschätzte Restlaufzeit bis schwache Batterie | s |
+Aktiv sind die Zustände von USV, Netz und Batterie, die Restlaufzeit, die Ausgangslast, der Energieverbrauch und die berechneten Herunterfahr-Werte. Frequenzen und die Ausgangsspannung sind deaktiviert. Die Werte mit „(Gerät)“ stehen in der Kategorie Diagnose, weil Home Assistant Sensoren nicht in der Kategorie Konfiguration zulässt.
 
-Diagnosesensoren (Konfiguration, Batteriedaten, Kalibrierung, CO2, letztes Ereignis und Warnungen) sind standardmäßig deaktiviert. Batteriespannung, Restlaufzeit der Batterie und Eingangsfrequenz sind wie bei der NUT-Integration ebenfalls standardmäßig deaktiviert. Bei Bedarf in den Entitätseinstellungen aktivieren.
+| Sensor | Einheit | Kategorie | Standard |
+|---|---|---|---|
+| USV-Status | Text | – | aktiv |
+| Eingangsspannung | V | – | aktiv |
+| Eingangsstatus (Netz) | Text | – | aktiv |
+| Ausgangslast | % | – | aktiv |
+| Ausgangsstatus | Text | – | aktiv |
+| Batterie-Ladung | % | – | aktiv |
+| Restlaufzeit der Batterie | s | – | aktiv |
+| Batteriezustand | Text | – | aktiv |
+| Energieverbrauch gesamt | kWh | – | aktiv |
+| Berechnete Herunterfahrzeit (Soll) | s | – | aktiv |
+| Geschätzte Restlaufzeit bis schwache Batterie | s | – | aktiv |
+| Eingangsfrequenz | Hz | – | deaktiviert |
+| Ausgangsspannung | V | – | deaktiviert |
+| Ausgangsfrequenz | Hz | – | deaktiviert |
+| Batteriespannung | V | – | deaktiviert |
+| Erforderliche Herunterfahrzeit (Gerät) | s | Diagnose | aktiv |
+| Schwelle schwache Batterie (Gerät) | % | Diagnose | aktiv |
+| Obere / Untere Umschaltschwelle (Gerät) | V | Diagnose | deaktiviert |
+| Nominale Ausgangsspannung (Gerät) | V | Diagnose | deaktiviert |
+| Frequenzmodus (Gerät) | Text | Diagnose | deaktiviert |
+| Intervall des Batterie-Selbsttests (Gerät) | s | Diagnose | deaktiviert |
+| Batterie gewechselt am / Nächster Batteriewechsel | Text | Diagnose | deaktiviert |
+| CO2-Emissionen gesamt | kg | Diagnose | deaktiviert |
+| Letztes Ereignis / Anzahl Warnungen | Text / Anzahl | Diagnose | deaktiviert |
+| Kalibrierte Laufzeit | s | Diagnose | deaktiviert |
+| Datum und Ergebnis der Kalibrierung | Text | Diagnose | deaktiviert |
+
+Begriffe der Statuswerte:
+
+- **USV-Status**: der Gesamtzustand der USV, wie das Gerät ihn meldet.
+- **Eingangsstatus (Netz)**: der Zustand der Stromversorgung am Eingang der USV, also des Stromnetzes. Im Normalfall steht dort „Normal“. Jeder andere Wert zeigt eine Abweichung am Netz an.
+- **Ausgangsstatus**: der Zustand des Ausgangs, an dem die angeschlossenen Geräte hängen.
+- **Batteriezustand**: der Zustand der Batterie, wie das Gerät ihn meldet. Ohne eingebaute Batterie steht dort „Not Present“.
+- **Kalibrierte Laufzeit**: die Laufzeit aus der letzten Kalibrierung. Sie ist eine Messung, keine Schätzung für den aktuellen Ladestand.
 
 Die Geräteseite zeigt die festen USV-Daten: Modell (`500R`), Nennleistung und Hardwareversion.
 
@@ -98,7 +120,7 @@ Dieselben Optionen gibt es als Entitäten in der Kategorie Konfiguration: die Za
 
 ## Automationsbeispiele
 
-Benachrichtigung bei einem Netzausfall (der Eingangsstatus ist nicht `Normal`):
+Benachrichtigung bei einem Netzausfall (der Eingangsstatus (Netz) ist nicht `Normal`):
 
 ```yaml
 alias: "PowerMaster: Netzausfall"
@@ -112,7 +134,7 @@ actions:
     target:
       entity_id: notify.mein_geraet
     data:
-      message: "USV-Eingangsstatus: {{ states('sensor.powermaster_500r_input_state') }}"
+      message: "Eingangsstatus (Netz): {{ states('sensor.powermaster_500r_input_state') }}"
 ```
 
 Benachrichtigung bei niedrigem Batteriestand (ohne Batterie ist der Sensor nicht verfügbar):
@@ -140,7 +162,7 @@ Ersetze `notify.mein_geraet` durch dein eigenes Benachrichtigungsziel. Die Entit
 | Der Eintrag zeigt *Anmeldung fehlgeschlagen* oder fordert eine erneute Anmeldung an | Das Passwort der USV wurde geändert. Gib im Dialog zur erneuten Anmeldung das aktuelle Passwort ein oder nutze **Neu konfigurieren** am Eintrag. |
 | *Verbindung nicht möglich* | Prüfe Host und Port (`3052`). Öffne `http://<Host>:3052/local/` im Browser vom Home-Assistant-Rechner aus. |
 | Batterie-Entitäten sind *nicht verfügbar* | Die USV meldet *Not Present*: Es ist keine Batterie erkannt. Die Batteriewerte sind erst verfügbar, wenn eine Batterie erkannt wird. |
-| Diagnosesensoren fehlen | Diagnosesensoren sind standardmäßig deaktiviert. Aktiviere sie in den Entitätseinstellungen. |
+| Diagnosesensoren fehlen | Die meisten Diagnosesensoren sind standardmäßig deaktiviert. Aktiviere sie in den Entitätseinstellungen. |
 
 Für eine Fehlermeldung die Diagnosedaten des Eintrags herunterladen (**Einstellungen → Geräte & Dienste → PowerMaster+ → Diagnosedaten herunterladen**). Zugangsdaten und persönliche Angaben sind geschwärzt.
 
