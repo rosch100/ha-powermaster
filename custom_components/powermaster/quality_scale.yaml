@@ -141,6 +141,7 @@ rules:
   entity-disabled-by-default:
     status: done
     comment: Diagnostic sensors, battery voltage, battery runtime, and input frequency are disabled by default, as in the NUT integration.
+    # Writable option entities and the command test button use EntityCategory.CONFIG.
   entity-translations:
     status: done
     comment: Names come from strings.json and translations/en.json and de.json.

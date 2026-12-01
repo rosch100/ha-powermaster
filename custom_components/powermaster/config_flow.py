@@ -73,7 +73,7 @@ OPTIONS_SCHEMA = vol.Schema(
             vol.In(OS_SHUTDOWN_CHOICES),
         ),
         vol.Required(CONF_TURN_OFF_UPS): cv.boolean,
-        vol.Required(CONF_COMMAND_FILE): cv.string,
+        vol.Required(CONF_COMMAND_FILE): vol.All(cv.string, vol.Length(min=1)),
     }
 )
 

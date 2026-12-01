@@ -81,8 +81,8 @@ async def _async_apply_shutdown_settings(
         await coordinator.async_request_refresh()
 
 
-async def _async_run_command_test(hass: HomeAssistant, call: ServiceCall) -> None:
-    entry = _loaded_entry(hass, call.data[ATTR_ENTRY_ID])
+async def run_command_test(entry: ConfigEntry[PowerMasterCoordinator]) -> None:
+    """Run the command script of the options once; shared by the service and the button."""
     command_file = options_with_defaults(entry.options)[CONF_COMMAND_FILE]
     try:
         await entry.runtime_data.client.async_run_command_test(command_file)
@@ -101,7 +101,7 @@ def async_register_services(hass: HomeAssistant) -> None:
         await _async_apply_shutdown_settings(hass, call)
 
     async def _run_test(call: ServiceCall) -> None:
-        await _async_run_command_test(hass, call)
+        await run_command_test(_loaded_entry(hass, call.data[ATTR_ENTRY_ID]))
 
     async_register_admin_service(
         hass, DOMAIN, SERVICE_APPLY_RECOMMENDED, _apply, schema=SERVICE_SCHEMA
