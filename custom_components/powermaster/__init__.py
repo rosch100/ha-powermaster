@@ -12,6 +12,7 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .client import PowerMasterClient, base_url
@@ -19,7 +20,7 @@ from .const import DOMAIN
 from .coordinator import PowerMasterCoordinator
 from .services import async_register_services
 
-PLATFORMS: list[Platform] = [Platform.BUTTON, Platform.SENSOR]
+PLATFORMS: list[Platform] = [Platform.SENSOR]
 
 type PowerMasterConfigEntry = ConfigEntry[PowerMasterCoordinator]
 
@@ -41,8 +42,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: PowerMasterConfigEntry) 
     coordinator = PowerMasterCoordinator(hass, entry, client)
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
+    _remove_button_entities(hass, entry)
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+
+def _remove_button_entities(hass: HomeAssistant, entry: PowerMasterConfigEntry) -> None:
+    """Remove the button of earlier versions; the command test is a service now.
+
+    A button could be pressed by every user who may control the entity, but the
+    command test runs a script that can shut the host down and is admin only.
+    """
+    registry = er.async_get(hass)
+    for registry_entry in er.async_entries_for_config_entry(registry, entry.entry_id):
+        if registry_entry.domain == "button":
+            registry.async_remove(registry_entry.entity_id)
 
 
 async def _async_options_updated(

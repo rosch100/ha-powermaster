@@ -61,7 +61,7 @@ Die Integration berechnet die empfohlene Herunterfahrzeit aus der angenommenen D
 - **Empfohlene Herunterfahrzeit** (Sensor): Wert für die Einstellung „Erforderliche Herunterfahrzeit“.
 - **Geschätzte Akku-Reserve** (Sensor): Laufzeit, die nach der letzten Kalibrierung bei kritisch niedrigem Akku voraussichtlich noch übrig ist. Das Herunterfahren beginnt laut PowerMaster+ spätestens bei dieser Stufe (Ereignis „Battery capacity is critically low“). Die Schätzung nimmt an, dass die Laufzeit linear mit dem Ladestand sinkt. Die tatsächliche Reserve kann kürzer sein.
 - Dienst `apply_recommended_shutdown_settings`: schreibt die empfohlene Herunterfahrzeit und die Option „USV nach dem Herunterfahren abschalten“, prüft danach, ob PowerMaster+ die Werte gespeichert hat, und lädt die Werte vorher neu. Er schreibt nichts, wenn die Reserve nicht reicht oder keine Kalibrierung vorliegt. Eine Kalibrierung startest du in PowerMaster+. Den Dienst können nur Administratoren aufrufen. Wurden die Werte gesendet, lassen sie sich danach aber nicht lesen, meldet der Dienst das Ergebnis als ungeprüft; die Werte prüfst du dann in der Weboberfläche von PowerMaster+.
-- Button „Befehlstest ausführen“: führt das in den Optionen eingetragene Befehlsskript einmal aus. Das Skript kann den Server herunterfahren. Der Button ist deshalb standardmäßig deaktiviert.
+- Dienst `run_command_test` (nur für Administratoren): führt das in den Optionen eingetragene Befehlsskript einmal aus. Das Skript kann den Server herunterfahren. Es ist ein Dienst und kein Button, weil jeder Benutzer, der Entitäten steuern darf, einen Button drücken könnte.
 
 ## Optionen
 
@@ -70,13 +70,13 @@ Die Integration berechnet die empfohlene Herunterfahrzeit aus der angenommenen D
 - **Sicherheitszuschlag (Sekunden)**: wird zur angenommenen Herunterfahrzeit des Betriebssystems addiert. Standard: 180 s. Maximal: 1800 s.
 - **Angenommene Herunterfahrzeit des Betriebssystems**: Herunterfahrzeit, bis ein gemessener Wert vorliegt. Standard: 180 s. Auswahl: 60, 120, 180, 300, 600, 900, 1200, 1500, 1800 s.
 - **USV nach dem Herunterfahren abschalten**: dieselbe Einstellung wie auf der Seite von PowerMaster+. Standard: an.
-- **Befehlsskript**: das Skript, das der Button für den Befehlstest ausführt. Standard: `default`.
+- **Befehlsskript**: das Skript, das der Dienst für den Befehlstest ausführt. Standard: `default`.
 
 Eine geänderte Option wirkt sofort: Die empfohlene Herunterfahrzeit wird neu berechnet.
 
 ## Einschränkungen
 
-- Schreibt nur Herunterfahr-Einstellungen, und nur, wenn du den Dienst `apply_recommended_shutdown_settings` aufrufst oder den Button für den Befehlstest drückst. Keine anderen Steuerbefehle.
+- Schreibt nur Herunterfahr-Einstellungen, und nur, wenn du den Dienst `apply_recommended_shutdown_settings` aufrufst. `run_command_test` führt nur das Befehlsskript aus. Keine anderen Steuerbefehle.
 - Das Anmeldeverfahren ist aus der Weboberfläche von PowerMaster+ abgeleitet und kann sich mit einem Update von PowerMaster+ ändern.
 
 ## Unterstützte Geräte

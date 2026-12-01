@@ -2,7 +2,7 @@
 
 Logs in the same way as the PowerMaster+ web UI and reads the endpoints listed
 in ENDPOINTS. Writes happen only through `async_apply_shutdown_settings` and
-`async_run_command_test`, which the user starts with a service call or a button.
+`async_run_command_test`, which the admin-only services `apply_recommended_shutdown_settings` and `run_command_test` start.
 """
 
 from __future__ import annotations
@@ -74,7 +74,7 @@ def _serialized[**P, T](
 ) -> Callable[Concatenate[PowerMasterClient, P], Awaitable[T]]:
     """Run one client operation at a time and report transport errors as PowerMasterError.
 
-    Polls, the service and the command test button share one login token. Overlapping
+    Polls and the services share one login token. Overlapping
     logins would invalidate each other's token.
     """
 
