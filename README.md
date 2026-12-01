@@ -61,7 +61,8 @@ The integration calculates the recommended shutdown time from the assumed time f
 
 - **Recommended shutdown time** (sensor): value for the setting "Required shutdown time".
 - **Estimated battery reserve** (sensor): runtime that is expected to remain when the battery is critically low, based on the last calibration. PowerMaster+ starts the OS shutdown at this stage at the latest (event "Battery capacity is critically low"). The estimate assumes that the runtime falls linearly with the charge level. The actual reserve can be shorter.
-- Service `apply_recommended_shutdown_settings`: writes the recommended shutdown time and the option "Switch off the UPS after the OS shutdown", reads the settings back to check that PowerMaster+ stored them, and refreshes the readings first. It writes nothing when the reserve is too short or no calibration exists. Start a calibration in PowerMaster+. Only administrators can call it. If the settings were sent but cannot be read back, the service reports that the result is unverified; check the settings in the PowerMaster+ web UI.
+- **Automatic write**: at every update the integration compares the shutdown settings of PowerMaster+ with the recommendation and writes the recommended shutdown time and the option "Switch off the UPS after the OS shutdown" when they differ. It does this after a change of the options too. It writes nothing while the calculation reports a problem (for example no battery or no calibration). If PowerMaster+ refuses the write, the integration logs the problem and tries again after a wait of 30 s, which doubles with each failure up to 600 s.
+- Service `apply_recommended_shutdown_settings`: writes the recommended shutdown time at once and the option "Switch off the UPS after the OS shutdown", reads the settings back to check that PowerMaster+ stored them, and refreshes the readings first. It writes nothing when the reserve is too short or no calibration exists. Start a calibration in PowerMaster+. Only administrators can call it. If the settings were sent but cannot be read back, the service reports that the result is unverified; check the settings in the PowerMaster+ web UI.
 - Service `run_command_test` (admin only): runs the command script set in the options once. The script can shut the host down. It is a service and not a button, because a button can be pressed by every user who may control entities.
 
 ## Options
@@ -77,7 +78,7 @@ A changed option takes effect at once: the recommended shutdown time is calculat
 
 ## Limitations
 
-- Writes only shutdown settings, and only when you call the service `apply_recommended_shutdown_settings`. `run_command_test` runs only the command script. Both services are admin only. No other control commands.
+- Writes only the two shutdown settings: automatically, as described above, or when you call the service `apply_recommended_shutdown_settings`. `run_command_test` runs only the command script. The service is admin only. No other control commands.
 - The login protocol is reverse-engineered from the PowerMaster+ web UI and may change with a PowerMaster+ update.
 
 ## Supported devices

@@ -86,6 +86,13 @@ SAMPLE_DATA: dict[str, Any] = {
         "testResult": "NONE",
     },
     "events": [{"description": "Battery is not present, the UPS cannot provide."}],
+    "shutdown": {
+        "necessaryShutdownTime": 600,
+        "osShutdownType": 1,
+        "shutdownUps": True,
+        "saveFile": False,
+        "esxiPassword": "",
+    },
     # Calculated by shutdown_recommendation from the values above (no battery installed).
     "recommendation": {
         "shutdown_time": 600,
