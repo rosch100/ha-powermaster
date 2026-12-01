@@ -57,7 +57,7 @@
         "name": "Ausgangsfrequenz"
       },
       "output_load": {
-        "name": "Last"
+        "name": "Ausgangslast"
       },
       "output_state": {
         "name": "Ausgangsstatus"
@@ -69,16 +69,16 @@
         "name": "Batteriespannung"
       },
       "battery_runtime": {
-        "name": "Batterielaufzeit"
+        "name": "Restlaufzeit der Batterie"
       },
       "battery_state": {
         "name": "Batteriestatus"
       },
       "ups_state": {
-        "name": "Status"
+        "name": "USV-Status"
       },
       "battery_replaced": {
-        "name": "Batteriedatum"
+        "name": "Batterie gewechselt am"
       },
       "next_battery_replacement": {
         "name": "Nächster Batteriewechsel"
@@ -96,16 +96,16 @@
         "name": "Untere Umschaltschwelle"
       },
       "low_battery_threshold": {
-        "name": "Sollwert für schwache Batterie"
+        "name": "Schwelle schwache Batterie (Gerät)"
       },
       "battery_test_period": {
-        "name": "Selbsttest-Intervall"
+        "name": "Intervall des Batterie-Selbsttests (Gerät)"
       },
       "energy_total": {
-        "name": "Verbrauchte Energie"
+        "name": "Energieverbrauch gesamt"
       },
       "co2_total": {
-        "name": "CO2-Emission"
+        "name": "CO2-Emissionen gesamt"
       },
       "last_event": {
         "name": "Letztes Ereignis"
@@ -114,7 +114,7 @@
         "name": "Anzahl Warnungen"
       },
       "runtime_estimate": {
-        "name": "Laufzeit-Schätzung"
+        "name": "Laufzeit aus letzter Kalibrierung"
       },
       "runtime_calibration_date": {
         "name": "Datum der Kalibrierung"
@@ -123,15 +123,15 @@
         "name": "Ergebnis der Kalibrierung"
       },
       "recommended_shutdown_time": {
-        "name": "Empfohlene Herunterfahrzeit"
+        "name": "Berechnete Herunterfahrzeit (Soll)"
       },
       "battery_reserve": {
-        "name": "Geschätzte Akku-Reserve"
+        "name": "Geschätzte Restlaufzeit bis schwache Batterie"
       }
     },
     "button": {
       "run_command_test": {
-        "name": "Befehlstest starten"
+        "name": "Befehlsdatei-Test starten"
       }
     },
     "number": {
@@ -162,7 +162,7 @@
     },
     "text": {
       "command_file": {
-        "name": "Befehlsskript"
+        "name": "Befehlsdatei"
       }
     }
   },
@@ -185,30 +185,30 @@
           "safety_margin_seconds": "Sicherheitszuschlag (Sekunden)",
           "assumed_os_shutdown_seconds": "Angenommene Zeit für das Herunterfahren des Betriebssystems",
           "turn_off_ups_after_os_shutdown": "USV nach dem Herunterfahren des Betriebssystems abschalten",
-          "command_file": "Befehlsskript"
+          "command_file": "Befehlsdatei"
         },
         "data_description": {
           "safety_margin_seconds": "Wird zur angenommenen Herunterfahrzeit addiert. Standard: 180 Sekunden.",
           "assumed_os_shutdown_seconds": "Dauer des Herunterfahrens des Betriebssystems, solange noch kein Messwert vorliegt. Standard: 180 Sekunden.",
           "turn_off_ups_after_os_shutdown": "USV nach dem Herunterfahren des Betriebssystems abschalten. Entspricht der Einstellung auf der PowerMaster+-Seite.",
-          "command_file": "Befehlsskript, das der Dienst für den Befehlstest ausführt. Standard: default."
+          "command_file": "Befehlsdatei, die der Dienst für den Befehlsdatei-Test ausführt. Standard: default."
         }
       }
     }
   },
   "services": {
     "run_command_test": {
-      "name": "Befehlstest ausführen",
-      "description": "Führt das in den Optionen eingetragene Befehlsskript einmal aus. Fährt das Skript den Server herunter, wird er wirklich heruntergefahren.",
+      "name": "Befehlsdatei-Test ausführen",
+      "description": "Führt die in den Optionen eingetragene Befehlsdatei einmal aus. Fährt die Befehlsdatei den Server herunter, wird er wirklich heruntergefahren.",
       "fields": {
         "entry_id": {
           "name": "Konfigurationseintrag",
-          "description": "Der Integrationseintrag, dessen USV den Befehlstest ausführt."
+          "description": "Der Integrationseintrag, dessen USV den Befehlsdatei-Test ausführt."
         }
       }
     },
     "apply_recommended_shutdown_settings": {
-      "name": "Empfohlene Herunterfahr-Einstellungen übernehmen",
+      "name": "Berechnete Herunterfahr-Einstellungen übernehmen",
       "description": "Schreibt die berechneten Einstellungen für das Herunterfahren nach Prüfung der aktuellen Werte auf die USV.",
       "fields": {
         "entry_id": {

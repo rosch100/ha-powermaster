@@ -11,22 +11,23 @@ Die Namen orientieren sich an der Home-Assistant-Integration NUT, wenn es dort e
 
 | Sensor | Einheit |
 |---|---|
-| Status | Text |
+| USV-Status | Text |
 | Eingangsspannung / Eingangsfrequenz / Eingangsstatus | V / Hz / Text |
-| Ausgangsspannung / Ausgangsfrequenz / Ausgangsstatus / Last | V / Hz / Text / % |
-| Batterie-Ladung / Batteriespannung / Batterielaufzeit / Batteriestatus | % / V / s / Text |
+| Ausgangsspannung / Ausgangsfrequenz / Ausgangsstatus / Ausgangslast | V / Hz / Text / % |
+| Batterie-Ladung / Batteriespannung / Restlaufzeit der Batterie / Batteriestatus | % / V / s / Text |
 | Nominale Ausgangsspannung, Obere / Untere Umschaltschwelle, Frequenzmodus | V / V / Text |
-| Sollwert für schwache Batterie / Selbsttest-Intervall | % / s |
-| Batteriedatum / Nächster Batteriewechsel | Text |
-| Verbrauchte Energie | kWh |
-| CO2-Emission / Letztes Ereignis / Anzahl Warnungen | kg / Text / Anzahl |
-| Laufzeit-Schätzung / Datum und Ergebnis der Kalibrierung | s / Text |
+| Schwelle schwache Batterie (Gerät) / Intervall des Batterie-Selbsttests (Gerät) | % / s |
+| Batterie gewechselt am / Nächster Batteriewechsel | Text |
+| Energieverbrauch gesamt | kWh |
+| CO2-Emissionen gesamt / Letztes Ereignis / Anzahl Warnungen | kg / Text / Anzahl |
+| Laufzeit aus letzter Kalibrierung / Datum und Ergebnis der Kalibrierung | s / Text |
+| Berechnete Herunterfahrzeit (Soll) / Geschätzte Restlaufzeit bis schwache Batterie | s |
 
-Diagnosesensoren (Konfiguration, Batteriedaten, Kalibrierung, CO2, letztes Ereignis und Warnungen) sind standardmäßig deaktiviert. Batteriespannung, Batterielaufzeit und Eingangsfrequenz sind wie bei der NUT-Integration ebenfalls standardmäßig deaktiviert. Bei Bedarf in den Entitätseinstellungen aktivieren.
+Diagnosesensoren (Konfiguration, Batteriedaten, Kalibrierung, CO2, letztes Ereignis und Warnungen) sind standardmäßig deaktiviert. Batteriespannung, Restlaufzeit der Batterie und Eingangsfrequenz sind wie bei der NUT-Integration ebenfalls standardmäßig deaktiviert. Bei Bedarf in den Entitätseinstellungen aktivieren.
 
 Die Geräteseite zeigt die festen USV-Daten: Modell (`500R`), Nennleistung und Hardwareversion.
 
-Nicht enthalten: Änderung der USV-Einstellungen. Die Integration liest sie nur.
+Nicht enthalten: Änderung der USV-Einstellungen außer den zwei Herunterfahr-Einstellungen (siehe unten). Die übrigen Einstellungen liest die Integration nur.
 
 ## Einrichtung
 
@@ -56,13 +57,13 @@ Schlägt die Anmeldung später fehl (zum Beispiel nach einer Passwortänderung),
 
 ## Automatische Herunterfahr-Einstellungen
 
-Die Integration berechnet die empfohlene Herunterfahrzeit aus der angenommenen Dauer des Herunterfahrens des Betriebssystems und dem Sicherheitszuschlag (Optionen). Die Zeit wird auf die nächste Stufe des PowerMaster+ aufgerundet.
+Die Integration berechnet die Herunterfahrzeit aus der angenommenen Dauer des Herunterfahrens des Betriebssystems und dem Sicherheitszuschlag (Optionen). Die Zeit wird auf die nächste Stufe des PowerMaster+ aufgerundet.
 
-- **Empfohlene Herunterfahrzeit** (Sensor): Wert für die Einstellung „Erforderliche Herunterfahrzeit“.
-- **Geschätzte Akku-Reserve** (Sensor): Laufzeit, die nach der letzten Kalibrierung bei kritisch niedrigem Akku voraussichtlich noch übrig ist. Das Herunterfahren beginnt laut PowerMaster+ spätestens bei dieser Stufe (Ereignis „Battery capacity is critically low“). Die Schätzung nimmt an, dass die Laufzeit linear mit dem Ladestand sinkt. Die tatsächliche Reserve kann kürzer sein.
+- **Berechnete Herunterfahrzeit (Soll)** (Sensor): Wert, den die Integration für die Einstellung „Erforderliche Herunterfahrzeit“ berechnet. Er ist kein Messwert des Geräts und keine Einstellung, die du hier direkt ändern kannst. Weicht das Gerät davon ab, schreibt die Integration ihn.
+- **Geschätzte Restlaufzeit bis schwache Batterie** (Sensor): Laufzeit, die nach der letzten Kalibrierung bei kritisch niedrigem Akku voraussichtlich noch übrig ist. Das Herunterfahren beginnt laut PowerMaster+ spätestens bei dieser Stufe (Ereignis „Battery capacity is critically low“). Die Schätzung nimmt an, dass die Laufzeit linear mit dem Ladestand sinkt. Die tatsächliche Reserve kann kürzer sein.
 - **Automatisches Schreiben**: bei jeder Aktualisierung vergleicht die Integration die Herunterfahr-Einstellungen von PowerMaster+ mit der Empfehlung und schreibt die empfohlene Herunterfahrzeit und die Option „USV nach dem Herunterfahren abschalten“, wenn sie abweichen. Das geschieht auch nach einer Änderung der Optionen. Solange die Berechnung ein Problem meldet (zum Beispiel kein Akku oder keine Kalibrierung), schreibt sie nichts. Lehnt PowerMaster+ das Schreiben ab, protokolliert die Integration das Problem und versucht es nach einer Wartezeit von 30 s erneut. Die Wartezeit verdoppelt sich mit jedem Fehlschlag, höchstens bis 600 s.
-- Dienst `apply_recommended_shutdown_settings`: schreibt die empfohlene Herunterfahrzeit sofort und die Option „USV nach dem Herunterfahren abschalten“, prüft danach, ob PowerMaster+ die Werte gespeichert hat, und lädt die Werte vorher neu. Er schreibt nichts, wenn die Reserve nicht reicht oder keine Kalibrierung vorliegt. Eine Kalibrierung startest du in PowerMaster+. Den Dienst können nur Administratoren aufrufen. Wurden die Werte gesendet, lassen sie sich danach aber nicht lesen, meldet der Dienst das Ergebnis als ungeprüft; die Werte prüfst du dann in der Weboberfläche von PowerMaster+.
-- Dienst `run_command_test` (nur für Administratoren): führt das in den Optionen eingetragene Befehlsskript einmal aus. Das Skript kann den Server herunterfahren. Der Button **Befehlstest starten** tut dasselbe. Jeder Benutzer, der die Entitäten steuern darf, kann diesen Button drücken. Gib die Steuerung der PowerMaster+-Entitäten deshalb nur Benutzern, denen du ein Herunterfahren des Servers zutraust.
+- Dienst `apply_recommended_shutdown_settings`: schreibt die berechnete Herunterfahrzeit sofort und die Option „USV nach dem Herunterfahren abschalten“, prüft danach, ob PowerMaster+ die Werte gespeichert hat, und lädt die Werte vorher neu. Er schreibt nichts, wenn die Reserve nicht reicht oder keine Kalibrierung vorliegt. Eine Kalibrierung startest du in PowerMaster+. Den Dienst können nur Administratoren aufrufen. Wurden die Werte gesendet, lassen sie sich danach aber nicht lesen, meldet der Dienst das Ergebnis als ungeprüft; die Werte prüfst du dann in der Weboberfläche von PowerMaster+.
+- Dienst `run_command_test` (nur für Administratoren): führt die in den Optionen eingetragene Befehlsdatei einmal aus. Die Befehlsdatei kann den Server herunterfahren. Der Button **Befehlsdatei-Test starten** tut dasselbe. Jeder Benutzer, der die Entitäten steuern darf, kann diesen Button drücken. Gib die Steuerung der PowerMaster+-Entitäten deshalb nur Benutzern, denen du ein Herunterfahren des Servers zutraust.
 
 ## Optionen
 
@@ -71,13 +72,13 @@ Die Integration berechnet die empfohlene Herunterfahrzeit aus der angenommenen D
 - **Sicherheitszuschlag (Sekunden)**: wird zur angenommenen Herunterfahrzeit des Betriebssystems addiert. Standard: 180 s. Maximal: 1800 s.
 - **Angenommene Herunterfahrzeit des Betriebssystems**: Herunterfahrzeit, bis ein gemessener Wert vorliegt. Standard: 180 s. Auswahl: 60, 120, 180, 300, 600, 900, 1200, 1500, 1800 s.
 - **USV nach dem Herunterfahren abschalten**: dieselbe Einstellung wie auf der Seite von PowerMaster+. Standard: an.
-- **Befehlsskript**: das Skript, das der Dienst für den Befehlstest ausführt. Standard: `default`.
+- **Befehlsdatei**: die Befehlsdatei, die der Dienst für den Befehlsdatei-Test ausführt. Standard: `default`.
 
-Dieselben Optionen gibt es als Entitäten in der Kategorie Konfiguration: die Zahl-Entität **Sicherheitszuschlag**, die Auswahl **Angenommene Herunterfahrzeit des Betriebssystems (Einstellung)**, den Schalter **USV nach dem Herunterfahren des Betriebssystems abschalten** und das Textfeld **Befehlsskript**. Eine Änderung lädt die Integration neu und berechnet die empfohlene Herunterfahrzeit neu.
+Dieselben Optionen gibt es als Entitäten in der Kategorie Konfiguration: die Zahl-Entität **Sicherheitszuschlag**, die Auswahl **Angenommene Herunterfahrzeit des Betriebssystems (Einstellung)**, den Schalter **USV nach dem Herunterfahren des Betriebssystems abschalten** und das Textfeld **Befehlsdatei**. Eine Änderung lädt die Integration neu und berechnet die Herunterfahrzeit neu.
 
 ## Einschränkungen
 
-- Schreibt die zwei Herunterfahr-Einstellungen an der USV: automatisch, wie oben beschrieben, oder wenn du den Dienst `apply_recommended_shutdown_settings` aufrufst. Die Optionen schreibt sie in ihre eigene Konfiguration, wenn du die Entitäten oder die Optionen änderst. Der Befehlstest führt nur das Befehlsskript aus, über den Dienst und den Button. Keine anderen Steuerbefehle.
+- Schreibt die zwei Herunterfahr-Einstellungen an der USV: automatisch, wie oben beschrieben, oder wenn du den Dienst `apply_recommended_shutdown_settings` aufrufst. Die Optionen schreibt sie in ihre eigene Konfiguration, wenn du die Entitäten oder die Optionen änderst. Der Befehlsdatei-Test führt nur die Befehlsdatei aus, über den Dienst und den Button. Keine anderen Steuerbefehle.
 - Das Anmeldeverfahren ist aus der Weboberfläche von PowerMaster+ abgeleitet und kann sich mit einem Update von PowerMaster+ ändern.
 
 ## Unterstützte Geräte

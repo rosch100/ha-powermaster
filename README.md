@@ -12,22 +12,23 @@ Names follow the Home Assistant NUT integration where a value has an equivalent 
 
 | Sensor | Unit |
 |---|---|
-| Status | text |
+| UPS status | text |
 | Input voltage / Input frequency / Input state | V / Hz / text |
-| Output voltage / Output frequency / Output state / Load | V / Hz / text / % |
-| Battery charge / Battery voltage / Battery runtime / Battery state | % / V / s / text |
+| Output voltage / Output frequency / Output state / Output load | V / Hz / text / % |
+| Battery charge / Battery voltage / Remaining battery runtime / Battery state | % / V / s / text |
 | Nominal output voltage, High / Low voltage transfer, Frequency mode | V / V / text |
-| Low battery setpoint / Self-test interval | % / s |
-| Battery date / Next battery replacement | text |
-| Energy used / CO2 emission | kWh / kg |
-| Last event / Warning count | text / count |
-| Runtime estimate / Runtime calibration date / Runtime calibration result | s / text |
+| Low battery threshold (device) / Battery self-test interval (device) | % / s |
+| Battery replaced on / Next battery replacement | text |
+| Total energy use | kWh |
+| Total CO2 emissions / Last event / Warning count | kg / text / count |
+| Runtime from last calibration / Runtime calibration date / Runtime calibration result | s / text |
+| Calculated shutdown time (target) / Estimated runtime until low battery | s |
 
 Diagnostic sensors (configuration, battery dates, calibration, CO2, last event and warnings) are disabled by default. Battery voltage, battery runtime, and input frequency are disabled by default as well, as in the NUT integration. Enable them under the entity settings if needed.
 
 The device page shows the static UPS data: model (`500R`), rated power, and hardware version.
 
-Not included: changing UPS settings. The integration only reads them.
+Not included: changing UPS settings except the two shutdown settings (see below). The integration only reads the other settings.
 
 ## Setup
 
@@ -57,13 +58,13 @@ If the login fails later (for example after a password change), Home Assistant a
 
 ## Automatic shutdown settings
 
-The integration calculates the recommended shutdown time from the assumed time for the operating system to shut down and the safety margin (options). The time is rounded up to the next PowerMaster+ choice.
+The integration calculates the shutdown time from the assumed time for the operating system to shut down and the safety margin (options). The time is rounded up to the next PowerMaster+ choice.
 
-- **Recommended shutdown time** (sensor): value for the setting "Required shutdown time".
-- **Estimated battery reserve** (sensor): runtime that is expected to remain when the battery is critically low, based on the last calibration. PowerMaster+ starts the OS shutdown at this stage at the latest (event "Battery capacity is critically low"). The estimate assumes that the runtime falls linearly with the charge level. The actual reserve can be shorter.
-- **Automatic write**: at every update the integration compares the shutdown settings of PowerMaster+ with the recommendation and writes the recommended shutdown time and the option "Switch off the UPS after the OS shutdown" when they differ. It does this after a change of the options too. It writes nothing while the calculation reports a problem (for example no battery or no calibration). If PowerMaster+ refuses the write, the integration logs the problem and tries again after a wait of 30 s, which doubles with each failure up to 600 s.
-- Service `apply_recommended_shutdown_settings`: writes the recommended shutdown time at once and the option "Switch off the UPS after the OS shutdown", reads the settings back to check that PowerMaster+ stored them, and refreshes the readings first. It writes nothing when the reserve is too short or no calibration exists. Start a calibration in PowerMaster+. Only administrators can call it. If the settings were sent but cannot be read back, the service reports that the result is unverified; check the settings in the PowerMaster+ web UI.
-- Service `run_command_test` (admin only): runs the command script set in the options once. The script can shut the host down. The button **Run command test** does the same. Every user who may control the entities can press that button, so only grant control of the PowerMaster+ entities to users you trust with a host shutdown.
+- **Calculated shutdown time (target)** (sensor): value that the integration calculates for the setting "Required shutdown time". It is not a measured value and not a setting you can change here. If the device differs, the integration writes it.
+- **Estimated runtime until low battery** (sensor): runtime that is expected to remain when the battery is critically low, based on the last calibration. PowerMaster+ starts the OS shutdown at this stage at the latest (event "Battery capacity is critically low"). The estimate assumes that the runtime falls linearly with the charge level. The actual reserve can be shorter.
+- **Automatic write**: at every update the integration compares the shutdown settings of PowerMaster+ with the recommendation and writes the calculated shutdown time and the option "Switch off the UPS after the OS shutdown" when they differ. It does this after a change of the options too. It writes nothing while the calculation reports a problem (for example no battery or no calibration). If PowerMaster+ refuses the write, the integration logs the problem and tries again after a wait of 30 s, which doubles with each failure up to 600 s.
+- Service `apply_recommended_shutdown_settings`: writes the calculated shutdown time at once and the option "Switch off the UPS after the OS shutdown", reads the settings back to check that PowerMaster+ stored them, and refreshes the readings first. It writes nothing when the reserve is too short or no calibration exists. Start a calibration in PowerMaster+. Only administrators can call it. If the settings were sent but cannot be read back, the service reports that the result is unverified; check the settings in the PowerMaster+ web UI.
+- Service `run_command_test` (admin only): runs the command file set in the options once. The file can shut the host down. The button **Run command file test** does the same. Every user who may control the entities can press that button, so only grant control of the PowerMaster+ entities to users you trust with a host shutdown.
 
 ## Options
 
@@ -72,13 +73,13 @@ Open the entry and choose **Configure** to change the defaults of the automatic 
 - **Safety margin (seconds)**: added to the assumed OS shutdown time. Default: 180 s. Maximum: 1800 s.
 - **Assumed OS shutdown time**: shutdown time of the operating system until a measured value exists. Default: 180 s. Choices: 60, 120, 180, 300, 600, 900, 1200, 1500, 1800 s.
 - **Switch off the UPS after the OS shutdown**: same setting as on the PowerMaster+ page. Default: on.
-- **Command script**: the script that the command test service runs. Default: `default`.
+- **Command file**: the command file that the command file test service runs. Default: `default`.
 
-The same options are entities in the configuration category: the number **Safety margin**, the select **Assumed OS shutdown time setting**, the switch **Switch off the UPS after the OS shutdown**, and the text entity **Command script**. A change reloads the integration and calculates the recommended shutdown time again.
+The same options are entities in the configuration category: the number **Safety margin**, the select **Assumed OS shutdown time setting**, the switch **Switch off the UPS after the OS shutdown**, and the text entity **Command file**. A change reloads the integration and calculates the shutdown time again.
 
 ## Limitations
 
-- Writes the two shutdown settings on the UPS: automatically, as described above, or when you call the service `apply_recommended_shutdown_settings`. It writes its own options when you change the entities or the options. The command test runs only the command script, through the service and the button. No other control commands.
+- Writes the two shutdown settings on the UPS: automatically, as described above, or when you call the service `apply_recommended_shutdown_settings`. It writes its own options when you change the entities or the options. The command file test runs only the command file, through the service and the button. No other control commands.
 - The login protocol is reverse-engineered from the PowerMaster+ web UI and may change with a PowerMaster+ update.
 
 ## Supported devices
@@ -92,7 +93,7 @@ The same options are entities in the configuration category: the number **Safety
 
 - Watch the mains input and the battery state of the UPS on a dashboard.
 - Get a notification when the UPS switches to battery power or the battery charge runs low.
-- Log energy use and CO2 emission of the UPS.
+- Log energy use and CO2 emissions of the UPS.
 - Keep an eye on the battery test period and the calibration result.
 
 ## Automation examples

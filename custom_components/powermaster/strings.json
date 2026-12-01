@@ -57,7 +57,7 @@
         "name": "Output frequency"
       },
       "output_load": {
-        "name": "Load"
+        "name": "Output load"
       },
       "output_state": {
         "name": "Output state"
@@ -69,16 +69,16 @@
         "name": "Battery voltage"
       },
       "battery_runtime": {
-        "name": "Battery runtime"
+        "name": "Battery runtime remaining"
       },
       "battery_state": {
         "name": "Battery state"
       },
       "ups_state": {
-        "name": "Status"
+        "name": "UPS status"
       },
       "battery_replaced": {
-        "name": "Battery date"
+        "name": "Battery replaced on"
       },
       "next_battery_replacement": {
         "name": "Next battery replacement"
@@ -96,16 +96,16 @@
         "name": "Low voltage transfer"
       },
       "low_battery_threshold": {
-        "name": "Low battery setpoint"
+        "name": "Low battery threshold (device)"
       },
       "battery_test_period": {
-        "name": "Self-test interval"
+        "name": "Battery self-test interval (device)"
       },
       "energy_total": {
-        "name": "Energy used"
+        "name": "Total energy use"
       },
       "co2_total": {
-        "name": "CO2 emission"
+        "name": "Total CO2 emissions"
       },
       "last_event": {
         "name": "Last event"
@@ -114,7 +114,7 @@
         "name": "Warning count"
       },
       "runtime_estimate": {
-        "name": "Runtime estimate"
+        "name": "Runtime from last calibration"
       },
       "runtime_calibration_date": {
         "name": "Runtime calibration date"
@@ -123,15 +123,15 @@
         "name": "Runtime calibration result"
       },
       "recommended_shutdown_time": {
-        "name": "Recommended shutdown time"
+        "name": "Calculated shutdown time (target)"
       },
       "battery_reserve": {
-        "name": "Estimated battery reserve"
+        "name": "Estimated runtime until low battery"
       }
     },
     "button": {
       "run_command_test": {
-        "name": "Run command test"
+        "name": "Run command file test"
       }
     },
     "number": {
@@ -141,7 +141,7 @@
     },
     "select": {
       "assumed_os_shutdown": {
-        "name": "Assumed OS shutdown time setting",
+        "name": "Assumed OS shutdown time (setting)",
         "state": {
           "60": "1 min",
           "120": "2 min",
@@ -162,7 +162,7 @@
     },
     "text": {
       "command_file": {
-        "name": "Command script"
+        "name": "Command file"
       }
     }
   },
@@ -185,30 +185,30 @@
           "safety_margin_seconds": "Safety margin (seconds)",
           "assumed_os_shutdown_seconds": "Assumed OS shutdown time",
           "turn_off_ups_after_os_shutdown": "Switch off the UPS after the OS shutdown",
-          "command_file": "Command script"
+          "command_file": "Command file"
         },
         "data_description": {
           "safety_margin_seconds": "Added to the assumed OS shutdown time. Default: 180 seconds.",
           "assumed_os_shutdown_seconds": "Shutdown time of the operating system until a measured value exists. Default: 180 seconds.",
           "turn_off_ups_after_os_shutdown": "Switch off the UPS after the OS shutdown. Same setting as on the PowerMaster+ page.",
-          "command_file": "Command script that the command test service runs. Default: default."
+          "command_file": "Command file that the command file test service runs. Default: default."
         }
       }
     }
   },
   "services": {
     "run_command_test": {
-      "name": "Run command test",
+      "name": "Run command file test",
       "description": "Runs the command script set in the options once. If the script shuts the host down, the host really shuts down.",
       "fields": {
         "entry_id": {
           "name": "Config entry",
-          "description": "The integration entry whose UPS runs the command test."
+          "description": "The integration entry whose UPS runs the command file test."
         }
       }
     },
     "apply_recommended_shutdown_settings": {
-      "name": "Apply recommended shutdown settings",
+      "name": "Apply calculated shutdown settings",
       "description": "Writes the calculated shutdown settings to the UPS after checking the readings.",
       "fields": {
         "entry_id": {
