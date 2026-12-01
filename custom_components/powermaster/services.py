@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 import voluptuous as vol
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
@@ -13,11 +13,14 @@ from homeassistant.helpers.service import async_register_admin_service
 
 from .client import PowerMasterError, PowerMasterUnverifiedError
 from .const import (
+    CONF_COMMAND_FILE,
     CONF_TURN_OFF_UPS,
     DOMAIN,
     SERVICE_APPLY_RECOMMENDED,
+    SERVICE_RUN_COMMAND_TEST,
     options_with_defaults,
 )
+from .coordinator import PowerMasterCoordinator
 from .shutdown_settings import ShutdownValues
 
 ATTR_ENTRY_ID = "entry_id"
@@ -38,16 +41,22 @@ def build_shutdown_values(
     )
 
 
-async def _async_apply_shutdown_settings(
-    hass: HomeAssistant, call: ServiceCall
-) -> None:
-    entry_id: str = call.data[ATTR_ENTRY_ID]
+def _loaded_entry(
+    hass: HomeAssistant, entry_id: str
+) -> ConfigEntry[PowerMasterCoordinator]:
+    """Return a loaded PowerMaster+ entry, or explain why there is none."""
     entry = hass.config_entries.async_get_entry(entry_id)
     if entry is None or entry.domain != DOMAIN:
         raise ServiceValidationError(f"No PowerMaster+ entry with id {entry_id}")
     if entry.state is not ConfigEntryState.LOADED:
         raise ServiceValidationError(f"PowerMaster+ entry {entry_id} is not loaded")
+    return entry
 
+
+async def _async_apply_shutdown_settings(
+    hass: HomeAssistant, call: ServiceCall
+) -> None:
+    entry = _loaded_entry(hass, call.data[ATTR_ENTRY_ID])
     coordinator = entry.runtime_data
     # Calculate from fresh readings, not from data up to one update interval old.
     await coordinator.async_refresh()
@@ -72,15 +81,31 @@ async def _async_apply_shutdown_settings(
         await coordinator.async_request_refresh()
 
 
+async def _async_run_command_test(hass: HomeAssistant, call: ServiceCall) -> None:
+    entry = _loaded_entry(hass, call.data[ATTR_ENTRY_ID])
+    command_file = options_with_defaults(entry.options)[CONF_COMMAND_FILE]
+    try:
+        await entry.runtime_data.client.async_run_command_test(command_file)
+    except PowerMasterError as err:
+        raise HomeAssistantError(f"Command test failed: {err}") from err
+
+
 def async_register_services(hass: HomeAssistant) -> None:
     """Register the PowerMaster+ services (once per Home Assistant start).
 
-    Admin only: the service changes the shutdown behaviour of the host.
+    Admin only: the services change the shutdown behaviour of the host, and the
+    command test runs a script that can shut it down.
     """
 
-    async def _handle(call: ServiceCall) -> None:
+    async def _apply(call: ServiceCall) -> None:
         await _async_apply_shutdown_settings(hass, call)
 
+    async def _run_test(call: ServiceCall) -> None:
+        await _async_run_command_test(hass, call)
+
     async_register_admin_service(
-        hass, DOMAIN, SERVICE_APPLY_RECOMMENDED, _handle, schema=SERVICE_SCHEMA
+        hass, DOMAIN, SERVICE_APPLY_RECOMMENDED, _apply, schema=SERVICE_SCHEMA
+    )
+    async_register_admin_service(
+        hass, DOMAIN, SERVICE_RUN_COMMAND_TEST, _run_test, schema=SERVICE_SCHEMA
     )

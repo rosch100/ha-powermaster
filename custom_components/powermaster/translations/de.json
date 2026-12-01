@@ -128,11 +128,6 @@
       "battery_reserve": {
         "name": "Geschätzte Akku-Reserve"
       }
-    },
-    "button": {
-      "run_command_test": {
-        "name": "Befehlstest ausführen"
-      }
     }
   },
   "exceptions": {
@@ -160,12 +155,22 @@
           "safety_margin_seconds": "Wird zur angenommenen Herunterfahrzeit addiert. Standard: 180 Sekunden.",
           "assumed_os_shutdown_seconds": "Dauer des Herunterfahrens des Betriebssystems, solange noch kein Messwert vorliegt. Standard: 180 Sekunden.",
           "turn_off_ups_after_os_shutdown": "USV nach dem Herunterfahren des Betriebssystems abschalten. Entspricht der Einstellung auf der PowerMaster+-Seite.",
-          "command_file": "Befehlsskript, das der Button für den Befehlstest ausführt. Standard: default."
+          "command_file": "Befehlsskript, das der Dienst für den Befehlstest ausführt. Standard: default."
         }
       }
     }
   },
   "services": {
+    "run_command_test": {
+      "name": "Befehlstest ausführen",
+      "description": "Führt das in den Optionen eingetragene Befehlsskript einmal aus. Fährt das Skript den Server herunter, wird er wirklich heruntergefahren.",
+      "fields": {
+        "entry_id": {
+          "name": "Konfigurationseintrag",
+          "description": "Der Integrationseintrag, dessen USV den Befehlstest ausführt."
+        }
+      }
+    },
     "apply_recommended_shutdown_settings": {
       "name": "Empfohlene Herunterfahr-Einstellungen übernehmen",
       "description": "Schreibt die berechneten Einstellungen für das Herunterfahren nach Prüfung der aktuellen Werte auf die USV.",

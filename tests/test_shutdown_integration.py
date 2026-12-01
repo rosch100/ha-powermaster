@@ -1,4 +1,4 @@
-"""Shutdown settings inside Home Assistant: service, command test button, options and diagnostics."""
+"""Shutdown settings inside Home Assistant: services, command test, options and diagnostics."""
 
 from __future__ import annotations
 
@@ -7,7 +7,6 @@ from collections.abc import Callable
 from typing import Any
 
 import pytest
-from custom_components.powermaster.button import PowerMasterRunCommandTestButton
 from custom_components.powermaster.client import (
     PowerMasterClient,
     PowerMasterError,
@@ -20,8 +19,8 @@ from custom_components.powermaster.const import (
     CONF_TURN_OFF_UPS,
     DOMAIN,
     SERVICE_APPLY_RECOMMENDED,
+    SERVICE_RUN_COMMAND_TEST,
 )
-from custom_components.powermaster.device import device_info
 from custom_components.powermaster.diagnostics import async_get_config_entry_diagnostics
 from custom_components.powermaster.shutdown_settings import ShutdownValues
 from homeassistant.config_entries import ConfigEntryState
@@ -75,7 +74,7 @@ def writes(monkeypatch: pytest.MonkeyPatch) -> list[ShutdownValues]:
 
 @pytest.fixture
 def command_tests(monkeypatch: pytest.MonkeyPatch) -> list[str]:
-    """Record the command files that the button runs instead of running them."""
+    """Record the command files that the command test service runs instead of running them."""
     ran: list[str] = []
 
     async def _run(self: PowerMasterClient, command_file: str) -> str:
@@ -172,38 +171,75 @@ async def test_apply_service_reports_a_rejected_write(
         )
 
 
-async def test_command_test_button_runs_the_configured_file(
+async def test_command_test_service_runs_the_configured_file(
     hass: HomeAssistant,
     enable_custom_integrations: None,
     device_data: dict[str, Any],
     command_tests: list[str],
 ) -> None:
     entry = await _setup(hass, {CONF_COMMAND_FILE: "host-shutdown.cmd"})
-    button = PowerMasterRunCommandTestButton(
-        entry.runtime_data,
-        ENTRY_DATA[CONF_HOST],
-        device_info(entry, entry.runtime_data.data["spec"]),
-    )
 
-    await button.async_press()
+    await hass.services.async_call(
+        DOMAIN,
+        SERVICE_RUN_COMMAND_TEST,
+        {"entry_id": entry.entry_id},
+        blocking=True,
+    )
 
     assert command_tests == ["host-shutdown.cmd"]
 
 
-async def test_command_test_button_without_a_file_reports_the_reason(
+async def test_command_test_service_is_admin_only(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    device_data: dict[str, Any],
+    command_tests: list[str],
+    hass_read_only_user: MockUser,
+) -> None:
+    entry = await _setup(hass, {CONF_COMMAND_FILE: "host-shutdown.cmd"})
+
+    with pytest.raises(Unauthorized):
+        await hass.services.async_call(
+            DOMAIN,
+            SERVICE_RUN_COMMAND_TEST,
+            {"entry_id": entry.entry_id},
+            blocking=True,
+            context=Context(user_id=hass_read_only_user.id),
+        )
+    assert command_tests == []
+
+
+@pytest.mark.parametrize(
+    "service", [SERVICE_APPLY_RECOMMENDED, SERVICE_RUN_COMMAND_TEST]
+)
+async def test_services_refuse_an_unknown_entry(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    device_data: dict[str, Any],
+    service: str,
+) -> None:
+    await _setup(hass)
+
+    with pytest.raises(ServiceValidationError, match="No PowerMaster\\+ entry"):
+        await hass.services.async_call(
+            DOMAIN, service, {"entry_id": "unknown"}, blocking=True
+        )
+
+
+async def test_command_test_service_without_a_file_reports_the_reason(
     hass: HomeAssistant,
     enable_custom_integrations: None,
     device_data: dict[str, Any],
 ) -> None:
     entry = await _setup(hass, {CONF_COMMAND_FILE: ""})
-    button = PowerMasterRunCommandTestButton(
-        entry.runtime_data,
-        ENTRY_DATA[CONF_HOST],
-        device_info(entry, entry.runtime_data.data["spec"]),
-    )
 
     with pytest.raises(HomeAssistantError, match="no command file"):
-        await button.async_press()
+        await hass.services.async_call(
+            DOMAIN,
+            SERVICE_RUN_COMMAND_TEST,
+            {"entry_id": entry.entry_id},
+            blocking=True,
+        )
 
 
 async def test_options_change_the_recommendation(
@@ -301,10 +337,10 @@ async def test_apply_service_stops_when_the_device_cannot_be_read(
     assert writes == []
 
 
-async def test_setup_keeps_the_command_test_button_entry(
+async def test_setup_removes_the_button_of_earlier_versions(
     hass: HomeAssistant, enable_custom_integrations: None, fake_api: None
 ) -> None:
-    """Removing orphaned sensors must not remove the button of the same entry."""
+    """The command test is a service now; a leftover button entity is removed."""
     entry = MockConfigEntry(domain=DOMAIN, unique_id="192.168.254.3", data=ENTRY_DATA)
     entry.add_to_hass(hass)
     registry = er.async_get(hass)
@@ -314,7 +350,7 @@ async def test_setup_keeps_the_command_test_button_entry(
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
-    assert registry.async_get_entity_id("button", DOMAIN, button_id) is not None
+    assert registry.async_get_entity_id("button", DOMAIN, button_id) is None
 
 
 async def test_options_form_accepts_the_suggested_values_unchanged(

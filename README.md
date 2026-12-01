@@ -62,7 +62,7 @@ The integration calculates the recommended shutdown time from the assumed time f
 - **Recommended shutdown time** (sensor): value for the setting "Required shutdown time".
 - **Estimated battery reserve** (sensor): runtime that is expected to remain when the battery is critically low, based on the last calibration. PowerMaster+ starts the OS shutdown at this stage at the latest (event "Battery capacity is critically low"). The estimate assumes that the runtime falls linearly with the charge level. The actual reserve can be shorter.
 - Service `apply_recommended_shutdown_settings`: writes the recommended shutdown time and the option "Switch off the UPS after the OS shutdown", reads the settings back to check that PowerMaster+ stored them, and refreshes the readings first. It writes nothing when the reserve is too short or no calibration exists. Start a calibration in PowerMaster+. Only administrators can call it. If the settings were sent but cannot be read back, the service reports that the result is unverified; check the settings in the PowerMaster+ web UI.
-- Button "Run command test": runs the command script set in the options once. The script can shut the host down, so the button is disabled by default.
+- Service `run_command_test` (admin only): runs the command script set in the options once. The script can shut the host down. It is a service and not a button, because a button can be pressed by every user who may control entities.
 
 ## Options
 
@@ -71,13 +71,13 @@ Open the entry and choose **Configure** to change the defaults of the automatic 
 - **Safety margin (seconds)**: added to the assumed OS shutdown time. Default: 180 s. Maximum: 1800 s.
 - **Assumed OS shutdown time**: shutdown time of the operating system until a measured value exists. Default: 180 s. Choices: 60, 120, 180, 300, 600, 900, 1200, 1500, 1800 s.
 - **Switch off the UPS after the OS shutdown**: same setting as on the PowerMaster+ page. Default: on.
-- **Command script**: the script that the command test button runs. Default: `default`.
+- **Command script**: the script that the command test service runs. Default: `default`.
 
 A changed option takes effect at once: the recommended shutdown time is calculated again.
 
 ## Limitations
 
-- Writes only shutdown settings, and only when you call the service `apply_recommended_shutdown_settings` or press the command test button. No other control commands.
+- Writes only shutdown settings, and only when you call the service `apply_recommended_shutdown_settings`. `run_command_test` runs only the command script. Both services are admin only. No other control commands.
 - The login protocol is reverse-engineered from the PowerMaster+ web UI and may change with a PowerMaster+ update.
 
 ## Supported devices
