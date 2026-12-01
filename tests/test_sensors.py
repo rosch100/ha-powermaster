@@ -130,6 +130,7 @@ EXPECTED: dict[str, Any] = {
     "runtime_calibration_date": "2026-11-30 16:00",
     "runtime_calibration_result": "NONE",
     "recommended_shutdown_time": 600,
+    "device_shutdown_time": 600,
     "battery_reserve": None,
 }
 
