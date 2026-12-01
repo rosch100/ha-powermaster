@@ -8,7 +8,7 @@ web UI does and reads the UPS status every 60 seconds.
 
 ## Sensors
 
-Names follow the Home Assistant NUT integration where a value has an equivalent there.
+Names follow the Home Assistant NUT integration where a value has an equivalent there. Entity IDs are built from the device name and the English sensor name, for example `sensor.powermaster_500r_input_status_mains`.
 
 Enabled by default: the state of the UPS, the mains and the battery, the remaining runtime, the output load, the energy use and the calculated shutdown values. Frequencies and the output voltage are disabled. Values marked "(device)" are in the diagnostic category, because Home Assistant does not allow sensors in the configuration category.
 
@@ -128,14 +128,14 @@ alias: "PowerMaster: mains failure"
 triggers:
   - trigger: template
     value_template: >-
-      {{ states('sensor.powermaster_500r_input_state')
+      {{ states('sensor.powermaster_500r_input_status_mains')
          not in ['Normal', 'unavailable', 'unknown'] }}
 actions:
   - action: notify.send_message
     target:
       entity_id: notify.my_device
     data:
-      message: "Input status (mains): {{ states('sensor.powermaster_500r_input_state') }}"
+      message: "Input status (mains): {{ states('sensor.powermaster_500r_input_status_mains') }}"
 ```
 
 Notify when the battery charge is low (the sensor is unavailable without a battery):
@@ -154,7 +154,7 @@ actions:
       message: "UPS battery charge is below 25 percent."
 ```
 
-Replace `notify.my_device` with your own notification target. The entity IDs use the device name `PowerMaster 500R`.
+Replace `notify.my_device` with your own notification target. The entity IDs above apply to the device `PowerMaster 500R`. Find the IDs of your device under **Settings → Devices & services → PowerMaster+ → Entities**.
 
 ## Troubleshooting
 
