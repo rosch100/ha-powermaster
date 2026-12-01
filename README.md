@@ -10,22 +10,44 @@ web UI does and reads the UPS status every 60 seconds.
 
 Names follow the Home Assistant NUT integration where a value has an equivalent there.
 
-| Sensor | Unit |
-|---|---|
-| UPS status | text |
-| Input voltage / Input frequency / Input state | V / Hz / text |
-| Output voltage / Output frequency / Output state / Output load | V / Hz / text / % |
-| Battery charge / Battery voltage / Remaining battery runtime / Battery state | % / V / s / text |
-| Nominal output voltage, High / Low voltage transfer, Frequency mode | V / V / text |
-| Low battery threshold (device) / Battery self-test interval (device) | % / s |
-| Battery replaced on / Next battery replacement | text |
-| Total energy use | kWh |
-| Total CO2 emissions / Last event / Warning count | kg / text / count |
-| Runtime from last calibration / Runtime calibration date / Runtime calibration result | s / text |
-| Required shutdown time (device) | s |
-| Calculated shutdown time (target) / Estimated runtime until low battery | s |
+Enabled by default: the state of the UPS, the mains and the battery, the remaining runtime, the output load, the energy use and the calculated shutdown values. Frequencies and the output voltage are disabled. Values marked "(device)" are in the diagnostic category, because Home Assistant does not allow sensors in the configuration category.
 
-Diagnostic sensors (configuration, battery dates, calibration, CO2, last event and warnings) are disabled by default. Battery voltage, battery runtime, and input frequency are disabled by default as well, as in the NUT integration. Enable them under the entity settings if needed.
+| Sensor | Unit | Category | Default |
+|---|---|---|---|
+| UPS status | text | – | enabled |
+| Input voltage | V | – | enabled |
+| Input status (mains) | text | – | enabled |
+| Output load | % | – | enabled |
+| Output status | text | – | enabled |
+| Battery charge | % | – | enabled |
+| Remaining battery runtime | s | – | enabled |
+| Battery condition | text | – | enabled |
+| Total energy use | kWh | – | enabled |
+| Calculated shutdown time (target) | s | – | enabled |
+| Estimated runtime until low battery | s | – | enabled |
+| Input frequency | Hz | – | disabled |
+| Output voltage | V | – | disabled |
+| Output frequency | Hz | – | disabled |
+| Battery voltage | V | – | disabled |
+| Required shutdown time (device) | s | Diagnostic | enabled |
+| Low battery threshold (device) | % | Diagnostic | enabled |
+| High / low transfer voltage (device) | V | Diagnostic | disabled |
+| Nominal output voltage (device) | V | Diagnostic | disabled |
+| Frequency mode (device) | text | Diagnostic | disabled |
+| Battery self test interval (device) | s | Diagnostic | disabled |
+| Battery replaced on / Next battery replacement | text | Diagnostic | disabled |
+| Total CO2 emissions | kg | Diagnostic | disabled |
+| Last event / Warning count | text / count | Diagnostic | disabled |
+| Calibrated runtime | s | Diagnostic | disabled |
+| Calibration date and result | text | Diagnostic | disabled |
+
+Terms of the status values:
+
+- **UPS status**: the overall state of the UPS, as the device reports it.
+- **Input status (mains)**: the state of the power supply at the UPS input, that is the mains. Normally it reads "Normal". Any other value shows a deviation on the mains.
+- **Output status**: the state of the output that the connected devices use.
+- **Battery condition**: the battery state as the device reports it. Without an installed battery the device reports "Not Present".
+- **Calibrated runtime**: the runtime from the last calibration. It is a measurement, not an estimate for the current charge level.
 
 The device page shows the static UPS data: model (`500R`), rated power, and hardware version.
 
@@ -113,7 +135,7 @@ actions:
     target:
       entity_id: notify.my_device
     data:
-      message: "UPS input state: {{ states('sensor.powermaster_500r_input_state') }}"
+      message: "Input status (mains): {{ states('sensor.powermaster_500r_input_state') }}"
 ```
 
 Notify when the battery charge is low (the sensor is unavailable without a battery):
@@ -141,7 +163,7 @@ Replace `notify.my_device` with your own notification target. The entity IDs use
 | The entry shows *Login failed* or asks for re-authentication | The password was changed on the UPS. Enter the current password in the re-authentication dialog, or use **Reconfigure** on the entry. |
 | *Cannot connect* | Check the host and port (`3052`). Open `http://<host>:3052/local/` in a browser from the Home Assistant host. |
 | Battery entities are *unavailable* | The UPS reports *Not Present*: no battery is detected. Battery values are unavailable until a battery is detected. |
-| Diagnostic sensors are missing | Diagnostic sensors are disabled by default. Enable them under the entity settings. |
+| Diagnostic sensors are missing | Most diagnostic sensors are disabled by default. Enable them under the entity settings. |
 
 To report a problem, download the diagnostics of the entry (**Settings → Devices & services → PowerMaster+ → Download diagnostics**). Credentials and personal data are redacted.
 

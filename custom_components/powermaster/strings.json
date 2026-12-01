@@ -48,7 +48,7 @@
         "name": "Input frequency"
       },
       "input_state": {
-        "name": "Input state"
+        "name": "Input status (mains)"
       },
       "output_voltage": {
         "name": "Output voltage"
@@ -60,7 +60,7 @@
         "name": "Output load"
       },
       "output_state": {
-        "name": "Output state"
+        "name": "Output status"
       },
       "battery_capacity": {
         "name": "Battery charge"
@@ -72,7 +72,7 @@
         "name": "Battery runtime remaining"
       },
       "battery_state": {
-        "name": "Battery state"
+        "name": "Battery condition"
       },
       "ups_state": {
         "name": "UPS status"
@@ -84,22 +84,22 @@
         "name": "Next battery replacement"
       },
       "output_voltage_setpoint": {
-        "name": "Nominal output voltage"
+        "name": "Nominal output voltage (device)"
       },
       "frequency_mode": {
-        "name": "Frequency mode"
+        "name": "Frequency mode (device)"
       },
       "utility_voltage_upper": {
-        "name": "High voltage transfer"
+        "name": "High transfer voltage (device)"
       },
       "utility_voltage_lower": {
-        "name": "Low voltage transfer"
+        "name": "Low transfer voltage (device)"
       },
       "low_battery_threshold": {
         "name": "Low battery threshold (device)"
       },
       "battery_test_period": {
-        "name": "Battery self-test interval (device)"
+        "name": "Battery self test interval (device)"
       },
       "device_shutdown_time": {
         "name": "Required shutdown time (device)"
@@ -117,13 +117,13 @@
         "name": "Warning count"
       },
       "runtime_estimate": {
-        "name": "Runtime from last calibration"
+        "name": "Calibrated runtime"
       },
       "runtime_calibration_date": {
-        "name": "Runtime calibration date"
+        "name": "Calibration date"
       },
       "runtime_calibration_result": {
-        "name": "Runtime calibration result"
+        "name": "Calibration result"
       },
       "recommended_shutdown_time": {
         "name": "Calculated shutdown time (target)"
