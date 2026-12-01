@@ -101,6 +101,9 @@
       "battery_test_period": {
         "name": "Battery self-test interval (device)"
       },
+      "device_shutdown_time": {
+        "name": "Required shutdown time (device)"
+      },
       "energy_total": {
         "name": "Total energy use"
       },

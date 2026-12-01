@@ -235,6 +235,14 @@ _CONFIG_SENSORS: tuple[PMSensorDescription, ...] = (
         requires_battery=True,
     ),
     PMSensorDescription(
+        key="device_shutdown_time",
+        translation_key="device_shutdown_time",
+        value_fn=lambda d: d["shutdown"].get("necessaryShutdownTime"),
+        native_unit_of_measurement=UnitOfTime.SECONDS,
+        device_class=SensorDeviceClass.DURATION,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    PMSensorDescription(
         key="battery_test_period",
         translation_key="battery_test_period",
         value_fn=lambda d: number_from_text(

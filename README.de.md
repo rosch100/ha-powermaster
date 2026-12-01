@@ -21,6 +21,7 @@ Die Namen orientieren sich an der Home-Assistant-Integration NUT, wenn es dort e
 | Energieverbrauch gesamt | kWh |
 | CO2-Emissionen gesamt / Letztes Ereignis / Anzahl Warnungen | kg / Text / Anzahl |
 | Laufzeit aus letzter Kalibrierung / Datum und Ergebnis der Kalibrierung | s / Text |
+| Erforderliche Herunterfahrzeit (Gerät) | s |
 | Berechnete Herunterfahrzeit (Soll) / Geschätzte Restlaufzeit bis schwache Batterie | s |
 
 Diagnosesensoren (Konfiguration, Batteriedaten, Kalibrierung, CO2, letztes Ereignis und Warnungen) sind standardmäßig deaktiviert. Batteriespannung, Restlaufzeit der Batterie und Eingangsfrequenz sind wie bei der NUT-Integration ebenfalls standardmäßig deaktiviert. Bei Bedarf in den Entitätseinstellungen aktivieren.

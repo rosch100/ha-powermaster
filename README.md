@@ -22,6 +22,7 @@ Names follow the Home Assistant NUT integration where a value has an equivalent 
 | Total energy use | kWh |
 | Total CO2 emissions / Last event / Warning count | kg / text / count |
 | Runtime from last calibration / Runtime calibration date / Runtime calibration result | s / text |
+| Required shutdown time (device) | s |
 | Calculated shutdown time (target) / Estimated runtime until low battery | s |
 
 Diagnostic sensors (configuration, battery dates, calibration, CO2, last event and warnings) are disabled by default. Battery voltage, battery runtime, and input frequency are disabled by default as well, as in the NUT integration. Enable them under the entity settings if needed.
