@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Final
 
+from .shutdown_calibration import choice_at_least
 from .values import calibrated_runtime_seconds, number_from_text
 
 # Choices of "Required shutdown time" on the PowerMaster+ shutdown page (seconds).
@@ -41,10 +42,7 @@ class Recommendation:
 
 def os_shutdown_choice(seconds: int) -> int | None:
     """Return the smallest choice of the PowerMaster+ page that covers `seconds`."""
-    for choice in OS_SHUTDOWN_CHOICES:
-        if choice >= seconds:
-            return choice
-    return None
+    return choice_at_least(seconds, OS_SHUTDOWN_CHOICES)
 
 
 def battery_reserve_seconds(

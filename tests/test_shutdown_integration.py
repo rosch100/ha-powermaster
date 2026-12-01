@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import copy
 from collections.abc import Callable
 from typing import Any
 
@@ -34,42 +33,12 @@ from homeassistant.exceptions import (
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry, MockUser
 
-from test_shutdown import _data
-
 ENTRY_DATA: dict[str, Any] = {
     CONF_HOST: "192.168.254.3",
     CONF_PORT: 3052,
     CONF_USERNAME: "admin",
     CONF_PASSWORD: "s3cret!",
 }
-
-
-@pytest.fixture
-def device_data(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
-    """Data that the device returns: a battery with an estimated reserve."""
-    data = _data()
-
-    async def _get_data(self: PowerMasterClient) -> dict[str, Any]:
-        return copy.deepcopy(data)
-
-    async def _validate(self: PowerMasterClient) -> None:
-        return None
-
-    monkeypatch.setattr(PowerMasterClient, "get_data", _get_data)
-    monkeypatch.setattr(PowerMasterClient, "async_validate", _validate)
-    return data
-
-
-@pytest.fixture
-def writes(monkeypatch: pytest.MonkeyPatch) -> list[ShutdownValues]:
-    """Record the shutdown values the service writes instead of sending them."""
-    applied: list[ShutdownValues] = []
-
-    async def _apply(self: PowerMasterClient, values: ShutdownValues) -> None:
-        applied.append(values)
-
-    monkeypatch.setattr(PowerMasterClient, "async_apply_shutdown_settings", _apply)
-    return applied
 
 
 @pytest.fixture
@@ -107,6 +76,8 @@ async def test_apply_service_writes_the_recommended_values(
     writes: list[ShutdownValues],
 ) -> None:
     entry = await _setup(hass, {CONF_TURN_OFF_UPS: False})
+    # The automatic write has already stored the values during setup.
+    writes.clear()
 
     await hass.services.async_call(
         DOMAIN,
@@ -121,9 +92,10 @@ async def test_apply_service_writes_the_recommended_values(
 async def test_apply_service_refuses_without_battery(
     hass: HomeAssistant,
     enable_custom_integrations: None,
-    fake_api: None,
+    device_data: dict[str, Any],
     writes: list[ShutdownValues],
 ) -> None:
+    device_data["status"]["battery"]["stateText"] = "Not Present"
     entry = await _setup(hass)
 
     with pytest.raises(ServiceValidationError, match="No battery"):

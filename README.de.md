@@ -60,7 +60,8 @@ Die Integration berechnet die empfohlene Herunterfahrzeit aus der angenommenen D
 
 - **Empfohlene Herunterfahrzeit** (Sensor): Wert für die Einstellung „Erforderliche Herunterfahrzeit“.
 - **Geschätzte Akku-Reserve** (Sensor): Laufzeit, die nach der letzten Kalibrierung bei kritisch niedrigem Akku voraussichtlich noch übrig ist. Das Herunterfahren beginnt laut PowerMaster+ spätestens bei dieser Stufe (Ereignis „Battery capacity is critically low“). Die Schätzung nimmt an, dass die Laufzeit linear mit dem Ladestand sinkt. Die tatsächliche Reserve kann kürzer sein.
-- Dienst `apply_recommended_shutdown_settings`: schreibt die empfohlene Herunterfahrzeit und die Option „USV nach dem Herunterfahren abschalten“, prüft danach, ob PowerMaster+ die Werte gespeichert hat, und lädt die Werte vorher neu. Er schreibt nichts, wenn die Reserve nicht reicht oder keine Kalibrierung vorliegt. Eine Kalibrierung startest du in PowerMaster+. Den Dienst können nur Administratoren aufrufen. Wurden die Werte gesendet, lassen sie sich danach aber nicht lesen, meldet der Dienst das Ergebnis als ungeprüft; die Werte prüfst du dann in der Weboberfläche von PowerMaster+.
+- **Automatisches Schreiben**: bei jeder Aktualisierung vergleicht die Integration die Herunterfahr-Einstellungen von PowerMaster+ mit der Empfehlung und schreibt die empfohlene Herunterfahrzeit und die Option „USV nach dem Herunterfahren abschalten“, wenn sie abweichen. Das geschieht auch nach einer Änderung der Optionen. Solange die Berechnung ein Problem meldet (zum Beispiel kein Akku oder keine Kalibrierung), schreibt sie nichts. Lehnt PowerMaster+ das Schreiben ab, protokolliert die Integration das Problem und versucht es nach einer Wartezeit von 30 s erneut. Die Wartezeit verdoppelt sich mit jedem Fehlschlag, höchstens bis 600 s.
+- Dienst `apply_recommended_shutdown_settings`: schreibt die empfohlene Herunterfahrzeit sofort und die Option „USV nach dem Herunterfahren abschalten“, prüft danach, ob PowerMaster+ die Werte gespeichert hat, und lädt die Werte vorher neu. Er schreibt nichts, wenn die Reserve nicht reicht oder keine Kalibrierung vorliegt. Eine Kalibrierung startest du in PowerMaster+. Den Dienst können nur Administratoren aufrufen. Wurden die Werte gesendet, lassen sie sich danach aber nicht lesen, meldet der Dienst das Ergebnis als ungeprüft; die Werte prüfst du dann in der Weboberfläche von PowerMaster+.
 - Dienst `run_command_test` (nur für Administratoren): führt das in den Optionen eingetragene Befehlsskript einmal aus. Das Skript kann den Server herunterfahren. Es ist ein Dienst und kein Button, weil jeder Benutzer, der Entitäten steuern darf, einen Button drücken könnte.
 
 ## Optionen
@@ -76,7 +77,7 @@ Eine geänderte Option wirkt sofort: Die empfohlene Herunterfahrzeit wird neu be
 
 ## Einschränkungen
 
-- Schreibt nur Herunterfahr-Einstellungen, und nur, wenn du den Dienst `apply_recommended_shutdown_settings` aufrufst. `run_command_test` führt nur das Befehlsskript aus. Keine anderen Steuerbefehle.
+- Schreibt nur die zwei Herunterfahr-Einstellungen: automatisch, wie oben beschrieben, oder wenn du den Dienst `apply_recommended_shutdown_settings` aufrufst. `run_command_test` führt nur das Befehlsskript aus. Der Dienst ist nur für Administratoren. Keine anderen Steuerbefehle.
 - Das Anmeldeverfahren ist aus der Weboberfläche von PowerMaster+ abgeleitet und kann sich mit einem Update von PowerMaster+ ändern.
 
 ## Unterstützte Geräte
