@@ -23,3 +23,29 @@ def calibrated_runtime_seconds(calibration: dict[str, Any]) -> int | None:
     return (
         int(calibration["runtimeHour"]) * 3600 + int(calibration["runtimeMinute"]) * 60
     )
+
+
+def reference_runtime_seconds(
+    data: dict[str, Any],
+) -> tuple[int, float | None, str] | None:
+    """Runtime used for the battery-reserve estimate, with optional measurement capacity.
+
+    Prefers a finished runtime calibration. When none exists, uses the remaining
+    runtime captured after a successful battery self-test (and the capacity at that
+    moment, so the linear scale stays consistent when the charge level changes).
+
+    Returns (runtime_seconds, measured_capacity_or_None, source) or None.
+    """
+    calibrated = calibrated_runtime_seconds(data["calibration"])
+    if calibrated is not None:
+        return calibrated, None, "calibration"
+
+    selftest = data.get("selftest")
+    if not isinstance(selftest, dict):
+        return None
+    runtime = selftest.get("runtime_seconds")
+    if runtime is None:
+        return None
+    capacity = selftest.get("capacity_percent")
+    measured = float(capacity) if capacity is not None else None
+    return int(runtime), measured, "selftest"

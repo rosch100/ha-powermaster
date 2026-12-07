@@ -7,6 +7,9 @@ DOMAIN = "powermaster"
 DEFAULT_PORT = 3052
 SCAN_INTERVAL = timedelta(seconds=60)
 
+# Duration options and number entities store seconds; the UI shows minutes.
+SECONDS_PER_MINUTE = 60
+
 # Options for the automatic shutdown settings (all can be changed by the user).
 CONF_SAFETY_MARGIN = "safety_margin_seconds"
 CONF_ASSUMED_OS_SHUTDOWN = "assumed_os_shutdown_seconds"
@@ -28,6 +31,14 @@ DEFAULT_OPTIONS: dict[str, Any] = {
 
 SERVICE_APPLY_RECOMMENDED = "apply_recommended_shutdown_settings"
 SERVICE_RUN_COMMAND_TEST = "run_command_test"
+SERVICE_START_BATTERY_TEST = "start_battery_test"
+SERVICE_START_ALARM_TEST = "start_alarm_test"
+SERVICE_START_RUNTIME_ESTIMATION = "start_runtime_estimation"
+SERVICE_STOP_RUNTIME_ESTIMATION = "stop_runtime_estimation"
+
+# Polling after a battery self-test until PowerMaster+ leaves the processing state.
+BATTERY_TEST_POLL_SECONDS = 5
+BATTERY_TEST_POLL_ATTEMPTS = 60
 
 
 def options_with_defaults(options: Any) -> dict[str, Any]:

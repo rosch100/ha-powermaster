@@ -106,6 +106,40 @@ def test_recommendation_needs_a_calibration_run() -> None:
     assert result.battery_reserve is None
     assert result.problem is not None
     assert "calibration" in result.problem
+    assert "self-test" in result.problem
+
+
+def test_recommendation_uses_selftest_runtime_without_calibration() -> None:
+    data = _data(date="")
+    data["selftest"] = {
+        "runtime_seconds": 2160,
+        "capacity_percent": 100.0,
+        "source_date": "2026-12-07 14:00",
+        "last_test": "2026-12-07 14:00",
+        "result": 4,
+    }
+    # Current capacity 89 %, self-test at 100 % with 2160 s remaining →
+    # reserve to 10 %: 2160 * (89 - 10) / 100 = 1706.
+    result = recommendation(data, DEFAULT_OPTIONS)
+
+    assert result.shutdown_time == 600
+    assert result.battery_reserve == 1706
+    assert result.problem is None
+
+
+def test_recommendation_prefers_calibration_over_selftest() -> None:
+    data = _data()
+    data["selftest"] = {
+        "runtime_seconds": 100,
+        "capacity_percent": 100.0,
+        "source_date": "2026-12-07 14:00",
+        "last_test": "2026-12-07 14:00",
+        "result": 4,
+    }
+    result = recommendation(data, DEFAULT_OPTIONS)
+
+    assert result.battery_reserve == 3461
+    assert result.problem is None
 
 
 def test_recommendation_needs_a_battery() -> None:

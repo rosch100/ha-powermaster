@@ -13,3 +13,35 @@ apply_recommended_shutdown_settings:
       selector:
         config_entry:
           integration: powermaster
+
+start_battery_test:
+  fields:
+    entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: powermaster
+
+start_alarm_test:
+  fields:
+    entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: powermaster
+
+start_runtime_estimation:
+  fields:
+    entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: powermaster
+
+stop_runtime_estimation:
+  fields:
+    entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: powermaster

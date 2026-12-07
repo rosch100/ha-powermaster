@@ -16,6 +16,8 @@ from custom_components.powermaster.const import (
     CONF_COMMAND_FILE,
     CONF_SAFETY_MARGIN,
     CONF_TURN_OFF_UPS,
+    DEFAULT_ASSUMED_OS_SHUTDOWN,
+    DEFAULT_SAFETY_MARGIN,
     DOMAIN,
     SERVICE_APPLY_RECOMMENDED,
     SERVICE_RUN_COMMAND_TEST,
@@ -339,11 +341,61 @@ async def test_options_form_accepts_the_suggested_values_unchanged(
         for key in result["data_schema"].schema
         if key.description and "suggested_value" in key.description
     }
+    # Safety margin is edited in minutes on the form.
+    assert suggested[CONF_SAFETY_MARGIN] == DEFAULT_SAFETY_MARGIN // 60
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], user_input=suggested
     )
 
     assert result["type"] == "create_entry"
+    assert entry.options[CONF_SAFETY_MARGIN] == DEFAULT_SAFETY_MARGIN
+    assert entry.options[CONF_ASSUMED_OS_SHUTDOWN] == DEFAULT_ASSUMED_OS_SHUTDOWN
+
+
+async def test_options_form_preserves_non_whole_minute_safety_margin(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    device_data: dict[str, Any],
+) -> None:
+    """Accepting a truncated minute suggestion must not shorten leftover seconds."""
+    entry = await _setup(hass, {CONF_SAFETY_MARGIN: 239})
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    suggested = {
+        key.schema: key.description["suggested_value"]
+        for key in result["data_schema"].schema
+        if key.description and "suggested_value" in key.description
+    }
+    assert suggested[CONF_SAFETY_MARGIN] == 3
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input=suggested
+    )
+
+    assert result["type"] == "create_entry"
+    assert entry.options[CONF_SAFETY_MARGIN] == 239
+
+
+async def test_options_form_stores_whole_minutes_when_margin_changed(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    device_data: dict[str, Any],
+) -> None:
+    """Changing the minute field stores an exact whole-minute value in seconds."""
+    entry = await _setup(hass, {CONF_SAFETY_MARGIN: 239})
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    suggested = {
+        key.schema: key.description["suggested_value"]
+        for key in result["data_schema"].schema
+        if key.description and "suggested_value" in key.description
+    }
+    suggested[CONF_SAFETY_MARGIN] = 5
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input=suggested
+    )
+
+    assert result["type"] == "create_entry"
+    assert entry.options[CONF_SAFETY_MARGIN] == 300
 
 
 async def test_apply_service_reports_an_unverified_write(

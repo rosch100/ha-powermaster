@@ -130,11 +130,47 @@
       },
       "battery_reserve": {
         "name": "Geschätzte Restlaufzeit bis schwache Batterie"
+      },
+      "connected_equipment_count": {
+        "name": "Angeschlossene Geräte"
+      },
+      "shutdown_protected_count": {
+        "name": "Herunterfahr-geschützte Geräte"
+      },
+      "connected_equipment_summary": {
+        "name": "Liste angeschlossener Geräte"
+      },
+      "scheduled_shutdown_count": {
+        "name": "Geplante Herunterfahrvorgänge"
+      },
+      "active_scheduled_shutdown_count": {
+        "name": "Aktive geplante Herunterfahrvorgänge"
+      },
+      "next_scheduled_shutdown": {
+        "name": "Nächstes geplantes Herunterfahren"
+      },
+      "next_scheduled_restore": {
+        "name": "Nächste geplante Wiedereinschaltung"
+      },
+      "scheduled_shutdown_summary": {
+        "name": "Liste geplanter Herunterfahrvorgänge"
       }
     },
     "button": {
       "run_command_test": {
         "name": "Befehlsdatei-Test starten"
+      },
+      "start_battery_test": {
+        "name": "Batterietest starten"
+      },
+      "start_alarm_test": {
+        "name": "Alarmtest starten"
+      },
+      "start_runtime_estimation": {
+        "name": "Laufzeitschätzung starten"
+      },
+      "stop_runtime_estimation": {
+        "name": "Laufzeitschätzung stoppen"
       }
     },
     "number": {
@@ -161,6 +197,9 @@
     "switch": {
       "turn_off_ups": {
         "name": "USV nach dem Herunterfahren des Betriebssystems abschalten"
+      },
+      "scheduled_shutdown_active": {
+        "name": "Geplantes Herunterfahren aktiv ({schedule})"
       }
     },
     "text": {
@@ -185,14 +224,14 @@
       "init": {
         "title": "Automatische Herunterfahr-Einstellungen",
         "data": {
-          "safety_margin_seconds": "Sicherheitszuschlag (Sekunden)",
+          "safety_margin_seconds": "Sicherheitszuschlag (Minuten)",
           "assumed_os_shutdown_seconds": "Angenommene Zeit für das Herunterfahren des Betriebssystems",
           "turn_off_ups_after_os_shutdown": "USV nach dem Herunterfahren des Betriebssystems abschalten",
           "command_file": "Befehlsdatei"
         },
         "data_description": {
-          "safety_margin_seconds": "Wird zur angenommenen Herunterfahrzeit addiert. Standard: 180 Sekunden.",
-          "assumed_os_shutdown_seconds": "Dauer des Herunterfahrens des Betriebssystems, solange noch kein Messwert vorliegt. Standard: 180 Sekunden.",
+          "safety_margin_seconds": "Wird zur angenommenen Herunterfahrzeit addiert. Standard: 3 Minuten.",
+          "assumed_os_shutdown_seconds": "Dauer des Herunterfahrens des Betriebssystems, solange noch kein Messwert vorliegt. Standard: 3 Minuten.",
           "turn_off_ups_after_os_shutdown": "USV nach dem Herunterfahren des Betriebssystems abschalten. Entspricht der Einstellung auf der PowerMaster+-Seite.",
           "command_file": "Befehlsdatei, die der Dienst für den Befehlsdatei-Test ausführt. Standard: default."
         }
@@ -217,6 +256,46 @@
         "entry_id": {
           "name": "Konfigurationseintrag",
           "description": "Der Eintrag der Integration, dessen USV die Herunterfahr-Einstellungen erhält."
+        }
+      }
+    },
+    "start_battery_test": {
+      "name": "Batterietest starten",
+      "description": "Startet den Batterie-Selbsttest der USV (wie Diagnose → Batterietest in PowerMaster+).",
+      "fields": {
+        "entry_id": {
+          "name": "Konfigurationseintrag",
+          "description": "Der Integrationseintrag, dessen USV den Batterietest ausführt."
+        }
+      }
+    },
+    "start_alarm_test": {
+      "name": "Alarmtest starten",
+      "description": "Startet den Alarm-/Summer-Test der USV (wie Diagnose → Alarmtest in PowerMaster+).",
+      "fields": {
+        "entry_id": {
+          "name": "Konfigurationseintrag",
+          "description": "Der Integrationseintrag, dessen USV den Alarmtest ausführt."
+        }
+      }
+    },
+    "start_runtime_estimation": {
+      "name": "Laufzeitschätzung starten",
+      "description": "Startet die Laufzeitschätzung. Die USV entlädt den Akku unter Last, bis du stoppst oder der Test endet. Nur starten, wenn eine kontrollierte Entladung akzeptabel ist.",
+      "fields": {
+        "entry_id": {
+          "name": "Konfigurationseintrag",
+          "description": "Der Integrationseintrag, dessen USV die Laufzeitschätzung ausführt."
+        }
+      }
+    },
+    "stop_runtime_estimation": {
+      "name": "Laufzeitschätzung stoppen",
+      "description": "Stoppt eine laufende Laufzeitschätzung.",
+      "fields": {
+        "entry_id": {
+          "name": "Konfigurationseintrag",
+          "description": "Der Integrationseintrag, dessen USV die Laufzeitschätzung stoppen soll."
         }
       }
     }

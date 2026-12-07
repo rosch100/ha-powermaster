@@ -40,6 +40,11 @@ Enabled by default: the state of the UPS, the mains and the battery, the remaini
 | Last event / Warning count | text / count | Diagnostic | disabled |
 | Calibrated runtime | s | Diagnostic | disabled |
 | Calibration date and result | text | Diagnostic | disabled |
+| Connected equipment / shutdown-protected | count | Diagnostic | enabled |
+| Connected equipment list | text | Diagnostic | disabled |
+| Scheduled / active scheduled shutdowns | count | Diagnostic | enabled |
+| Next scheduled shutdown | timestamp | Diagnostic | enabled |
+| Next scheduled power restore / schedule list | timestamp / text | Diagnostic | disabled |
 
 Terms of the status values:
 
@@ -84,17 +89,20 @@ If the login fails later (for example after a password change), Home Assistant a
 The integration calculates the shutdown time from the assumed time for the operating system to shut down and the safety margin (options). The time is rounded up to the next PowerMaster+ choice.
 
 - **Calculated shutdown time (target)** (sensor): value that the integration calculates for the setting "Required shutdown time". It is not a measured value and not a setting you can change here. If the device differs, the integration writes it.
-- **Estimated runtime until low battery** (sensor): runtime that is expected to remain when the battery is critically low, based on the last calibration. PowerMaster+ starts the OS shutdown at this stage at the latest (event "Battery capacity is critically low"). The estimate assumes that the runtime falls linearly with the charge level. The actual reserve can be shorter.
-- **Automatic write**: at every update the integration compares the shutdown settings of PowerMaster+ with the recommendation and writes the calculated shutdown time and the option "Switch off the UPS after the OS shutdown" when they differ. It does this after a change of the options too. It writes nothing while the calculation reports a problem (for example no battery or no calibration). If PowerMaster+ refuses the write, the integration logs the problem and tries again after a wait of 30 s, which doubles with each failure up to 600 s.
-- Service `apply_recommended_shutdown_settings`: writes the calculated shutdown time at once and the option "Switch off the UPS after the OS shutdown", reads the settings back to check that PowerMaster+ stored them, and refreshes the readings first. It writes nothing when the reserve is too short or no calibration exists. Start a calibration in PowerMaster+. Only administrators can call it. If the settings were sent but cannot be read back, the service reports that the result is unverified; check the settings in the PowerMaster+ web UI.
+- **Estimated runtime until low battery** (sensor): runtime that is expected to remain when the battery is critically low. Prefers the last **runtime estimation** (calibration). If none exists yet, uses the remaining runtime recorded after a successful **battery self-test**. PowerMaster+ starts the OS shutdown at this stage at the latest (event "Battery capacity is critically low"). The estimate assumes that the runtime falls linearly with the charge level. The actual reserve can be shorter.
+- **Automatic write**: at every update the integration compares the shutdown settings of PowerMaster+ with the recommendation and writes the calculated shutdown time and the option "Switch off the UPS after the OS shutdown" when they differ. It does this after a change of the options too. It writes nothing while the calculation reports a problem (for example no battery, or neither calibration nor self-test runtime). If PowerMaster+ refuses the write, the integration logs the problem and tries again after a wait of 30 s, which doubles with each failure up to 600 s.
+- Service `apply_recommended_shutdown_settings`: writes the calculated shutdown time at once and the option "Switch off the UPS after the OS shutdown", reads the settings back to check that PowerMaster+ stored them, and refreshes the readings first. It writes nothing when the reserve is too short or no runtime reference exists. Run a runtime estimation or a battery test first. Only administrators can call it. If the settings were sent but cannot be read back, the service reports that the result is unverified; check the settings in the PowerMaster+ web UI.
 - Service `run_command_test` (admin only): runs the command file set in the options once. The file can shut the host down. The button **Run command file test** does the same. Every user who may control the entities can press that button, so only grant control of the PowerMaster+ entities to users you trust with a host shutdown.
+- Diagnostics (same as the PowerMaster+ Diagnostics page): buttons **Start battery test**, **Start alarm test**, **Start runtime estimation** and **Stop runtime estimation** (diagnostic category). Matching admin services: `start_battery_test`, `start_alarm_test`, `start_runtime_estimation`, `stop_runtime_estimation`. Runtime estimation discharges the battery under load until you stop it or the UPS finishes the test.
+- **Connected Equipment** (UPS SETTING): sensors for how many loads are registered and how many are shutdown-protected (PowerMaster+ Remote). Empty outlet slots are ignored. Add/edit equipment in the PowerMaster+ UI; the outlet assignment must match the physical plug so Remotes on NCL outlets shut down before those outlets go dark.
+- **Scheduled Shutdown** (UPS SETTING): sensors for schedule counts and the next shutdown/restore time. Each schedule gets a configuration switch **Scheduled shutdown active (…)**. An active schedule shuts down Local (and Remotes), then turns off the UPS output or an NCL bank; optional restore turns power back on.
 
 ## Options
 
 Open the entry and choose **Configure** to change the defaults of the automatic shutdown settings:
 
-- **Safety margin (seconds)**: added to the assumed OS shutdown time. Default: 180 s. Maximum: 1800 s.
-- **Assumed OS shutdown time**: shutdown time of the operating system until a measured value exists. Default: 180 s. Choices: 60, 120, 180, 300, 600, 900, 1200, 1500, 1800 s.
+- **Safety margin (minutes)**: added to the assumed OS shutdown time. Default: 3 min. Maximum: 30 min.
+- **Assumed OS shutdown time**: shutdown time of the operating system until a measured value exists. Default: 3 min. Choices: 1–30 min (same steps as on the PowerMaster+ page).
 - **Switch off the UPS after the OS shutdown**: same setting as on the PowerMaster+ page. Default: on.
 - **Command file**: the command file that the command file test service runs. Default: `default`.
 
@@ -102,7 +110,7 @@ The same options are entities in the configuration category: the number **Safety
 
 ## Limitations
 
-- Writes the two shutdown settings on the UPS: automatically, as described above, or when you call the service `apply_recommended_shutdown_settings`. It writes its own options when you change the entities or the options. The command file test runs only the command file, through the service and the button. No other control commands.
+- Writes the two shutdown settings on the UPS: automatically, as described above, or when you call the service `apply_recommended_shutdown_settings`. It writes its own options when you change the entities or the options. The command file test runs the configured command file. The diagnostic buttons/services start or stop battery test, alarm test and runtime estimation. Each **Scheduled shutdown active** switch updates that schedule’s `active` flag in PowerMaster+. No other control commands (equipment add/edit stays in the PowerMaster+ UI).
 - The login protocol is reverse-engineered from the PowerMaster+ web UI and may change with a PowerMaster+ update.
 
 ## Supported devices

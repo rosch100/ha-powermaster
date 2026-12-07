@@ -1,7 +1,9 @@
-"""Service that writes the recommended shutdown settings to PowerMaster+."""
+"""Admin services: shutdown settings, command test, and UPS diagnostics."""
 
 from __future__ import annotations
 
+import asyncio
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 import voluptuous as vol
@@ -13,11 +15,17 @@ from homeassistant.helpers.service import async_register_admin_service
 
 from .client import PowerMasterError, PowerMasterUnverifiedError
 from .const import (
+    BATTERY_TEST_POLL_ATTEMPTS,
+    BATTERY_TEST_POLL_SECONDS,
     CONF_COMMAND_FILE,
     CONF_TURN_OFF_UPS,
     DOMAIN,
     SERVICE_APPLY_RECOMMENDED,
     SERVICE_RUN_COMMAND_TEST,
+    SERVICE_START_ALARM_TEST,
+    SERVICE_START_BATTERY_TEST,
+    SERVICE_START_RUNTIME_ESTIMATION,
+    SERVICE_STOP_RUNTIME_ESTIMATION,
     options_with_defaults,
 )
 from .coordinator import PowerMasterCoordinator
@@ -90,11 +98,75 @@ async def run_command_test(entry: ConfigEntry[PowerMasterCoordinator]) -> None:
         raise HomeAssistantError(f"Command test failed: {err}") from err
 
 
+async def _run_diagnostic(
+    entry: ConfigEntry[PowerMasterCoordinator],
+    action: Callable[[], Awaitable[None]],
+    failure_label: str,
+) -> None:
+    """Run one diagnostic client call and refresh the coordinator afterwards."""
+    try:
+        await action()
+    except PowerMasterError as err:
+        raise HomeAssistantError(f"{failure_label}: {err}") from err
+    finally:
+        await entry.runtime_data.async_request_refresh()
+
+
+async def start_battery_test(entry: ConfigEntry[PowerMasterCoordinator]) -> None:
+    """Start the battery self-test, wait until it finishes, and record the runtime."""
+    coordinator = entry.runtime_data
+    try:
+        await coordinator.client.async_start_battery_test()
+        for _ in range(BATTERY_TEST_POLL_ATTEMPTS):
+            status = await coordinator.client.async_get_battery_test()
+            if not status.get("processing"):
+                break
+            await asyncio.sleep(BATTERY_TEST_POLL_SECONDS)
+        else:
+            raise HomeAssistantError(
+                "Battery test is still running; the runtime will be recorded when "
+                "PowerMaster+ finishes the test"
+            )
+        readings = await coordinator.client.get_data()
+        await coordinator.async_record_selftest_from_data(readings)
+    except PowerMasterError as err:
+        raise HomeAssistantError(f"Battery test failed: {err}") from err
+    finally:
+        await coordinator.async_request_refresh()
+
+
+async def start_alarm_test(entry: ConfigEntry[PowerMasterCoordinator]) -> None:
+    """Start the alarm/buzzer test; shared by the service and the button."""
+    await _run_diagnostic(
+        entry,
+        entry.runtime_data.client.async_start_alarm_test,
+        "Alarm test failed",
+    )
+
+
+async def start_runtime_estimation(entry: ConfigEntry[PowerMasterCoordinator]) -> None:
+    """Start runtime estimation; discharges the battery under load until stopped."""
+    await _run_diagnostic(
+        entry,
+        entry.runtime_data.client.async_start_runtime_calibration,
+        "Runtime estimation failed to start",
+    )
+
+
+async def stop_runtime_estimation(entry: ConfigEntry[PowerMasterCoordinator]) -> None:
+    """Stop a running runtime estimation; shared by the service and the button."""
+    await _run_diagnostic(
+        entry,
+        entry.runtime_data.client.async_stop_runtime_calibration,
+        "Runtime estimation failed to stop",
+    )
+
+
 def async_register_services(hass: HomeAssistant) -> None:
     """Register the PowerMaster+ services (once per Home Assistant start).
 
-    Admin only: the services change the shutdown behaviour of the host, and the
-    command test runs a script that can shut it down.
+    Admin only: shutdown writes change host behaviour; the command test can shut the
+    host down; diagnostics discharge or beep the UPS.
     """
 
     async def _apply(call: ServiceCall) -> None:
@@ -103,9 +175,26 @@ def async_register_services(hass: HomeAssistant) -> None:
     async def _run_test(call: ServiceCall) -> None:
         await run_command_test(_loaded_entry(hass, call.data[ATTR_ENTRY_ID]))
 
-    async_register_admin_service(
-        hass, DOMAIN, SERVICE_APPLY_RECOMMENDED, _apply, schema=SERVICE_SCHEMA
-    )
-    async_register_admin_service(
-        hass, DOMAIN, SERVICE_RUN_COMMAND_TEST, _run_test, schema=SERVICE_SCHEMA
-    )
+    async def _battery(call: ServiceCall) -> None:
+        await start_battery_test(_loaded_entry(hass, call.data[ATTR_ENTRY_ID]))
+
+    async def _alarm(call: ServiceCall) -> None:
+        await start_alarm_test(_loaded_entry(hass, call.data[ATTR_ENTRY_ID]))
+
+    async def _start_runtime(call: ServiceCall) -> None:
+        await start_runtime_estimation(_loaded_entry(hass, call.data[ATTR_ENTRY_ID]))
+
+    async def _stop_runtime(call: ServiceCall) -> None:
+        await stop_runtime_estimation(_loaded_entry(hass, call.data[ATTR_ENTRY_ID]))
+
+    for service, handler in (
+        (SERVICE_APPLY_RECOMMENDED, _apply),
+        (SERVICE_RUN_COMMAND_TEST, _run_test),
+        (SERVICE_START_BATTERY_TEST, _battery),
+        (SERVICE_START_ALARM_TEST, _alarm),
+        (SERVICE_START_RUNTIME_ESTIMATION, _start_runtime),
+        (SERVICE_STOP_RUNTIME_ESTIMATION, _stop_runtime),
+    ):
+        async_register_admin_service(
+            hass, DOMAIN, service, handler, schema=SERVICE_SCHEMA
+        )

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Any, Final
 
 from .shutdown_calibration import choice_at_least
-from .values import calibrated_runtime_seconds, number_from_text
+from .values import number_from_text, reference_runtime_seconds
 
 # Choices of "Required shutdown time" on the PowerMaster+ shutdown page (seconds).
 OS_SHUTDOWN_CHOICES: Final[tuple[int, ...]] = (
@@ -46,20 +46,36 @@ def os_shutdown_choice(seconds: int) -> int | None:
 
 
 def battery_reserve_seconds(
-    runtime_seconds: int, capacity_percent: float, low_threshold_percent: int
+    runtime_seconds: int,
+    capacity_percent: float,
+    low_threshold_percent: int,
+    *,
+    measured_capacity_percent: float | None = None,
 ) -> int:
     """Estimated runtime left at the low battery threshold, assuming runtime falls linearly.
 
     PowerMaster+ starts the OS shutdown at the first of three active events: battery
     capacity critically low, communication lost in a power event, or remaining runtime
     exhausted. The critically low battery is the latest of them. The estimate assumes
-    a linear decline and can be too optimistic; it comes from one calibration run at
-    that run's load.
+    a linear decline and can be too optimistic.
+
+    `runtime_seconds` is the remaining runtime measured at `measured_capacity_percent`
+    (self-test) or, when that is omitted, treated as remaining at the current
+    `capacity_percent` (runtime calibration, unchanged behaviour).
     """
     if capacity_percent <= low_threshold_percent:
         return 0
+    reference_capacity = (
+        measured_capacity_percent
+        if measured_capacity_percent is not None
+        else capacity_percent
+    )
+    if reference_capacity <= 0:
+        return 0
     return int(
-        runtime_seconds * (capacity_percent - low_threshold_percent) / capacity_percent
+        runtime_seconds
+        * (capacity_percent - low_threshold_percent)
+        / reference_capacity
     )
 
 
@@ -84,17 +100,26 @@ def recommendation(data: dict[str, Any], options: dict[str, Any]) -> Recommendat
             problem="No battery is installed in the UPS",
         )
 
-    runtime = calibrated_runtime_seconds(data["calibration"])
+    reference = reference_runtime_seconds(data)
     capacity = number_from_text(data["status"]["battery"]["capacity"])
-    if runtime is None or capacity is None:
+    if reference is None or capacity is None:
         return Recommendation(
             shutdown_time=shutdown_time,
             battery_reserve=None,
-            problem="No battery calibration is available yet; run a runtime calibration first",
+            problem=(
+                "No battery calibration or self-test runtime is available yet; "
+                "run a runtime estimation or a battery test first"
+            ),
         )
 
+    runtime, measured_capacity, _source = reference
     threshold = data["configuration"]["batteryConfiguration"]["lowBatteryThreshold"]
-    reserve = battery_reserve_seconds(runtime, capacity, threshold)
+    reserve = battery_reserve_seconds(
+        runtime,
+        capacity,
+        threshold,
+        measured_capacity_percent=measured_capacity,
+    )
     problem = None
     if reserve < shutdown_time:
         problem = (

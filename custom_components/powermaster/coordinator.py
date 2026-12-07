@@ -14,6 +14,12 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 
 from .client import PowerMasterAuthError, PowerMasterClient, PowerMasterError
 from .const import CONF_TURN_OFF_UPS, DOMAIN, SCAN_INTERVAL, options_with_defaults
+from .selftest import (
+    empty_selftest_state,
+    selftest_for_recommendation,
+    selftest_store,
+    snapshot_from_readings,
+)
 from .shutdown_calibration import ProblemLog, RetryBackoff
 from .shutdown_recommendation import Recommendation, recommendation
 from .shutdown_settings import ShutdownValues, check_stored
@@ -40,6 +46,43 @@ class PowerMasterCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.client = client
         self._write_backoff = RetryBackoff(clock=lambda: time.monotonic())
         self._problems = ProblemLog(_LOGGER)
+        self._selftest_store = selftest_store(hass, entry.entry_id)
+        self._selftest_state: dict[str, Any] | None = None
+
+    async def _async_load_selftest_state(self) -> dict[str, Any]:
+        if self._selftest_state is None:
+            stored = await self._selftest_store.async_load()
+            self._selftest_state = (
+                stored if isinstance(stored, dict) else empty_selftest_state()
+            )
+        return self._selftest_state
+
+    async def async_record_selftest_from_data(self, data: dict[str, Any]) -> bool:
+        """Persist a self-test runtime snapshot when the readings show a new success.
+
+        Returns True when the store was updated.
+        """
+        snapshot = snapshot_from_readings(data)
+        if snapshot is None:
+            return False
+        state = await self._async_load_selftest_state()
+        source_date = snapshot.get("source_date")
+        if source_date is not None and source_date == state.get("source_date"):
+            return False
+        if (
+            source_date is None
+            and snapshot["runtime_seconds"] == state.get("runtime_seconds")
+            and snapshot.get("capacity_percent") == state.get("capacity_percent")
+        ):
+            return False
+        state.update(snapshot)
+        await self._selftest_store.async_save(state)
+        _LOGGER.info(
+            "PowerMaster+ battery self-test runtime recorded: %s s at %s %%",
+            snapshot["runtime_seconds"],
+            snapshot.get("capacity_percent"),
+        )
+        return True
 
     async def _async_update_data(self) -> dict[str, Any]:
         try:
@@ -52,6 +95,13 @@ class PowerMasterCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             raise UpdateFailed(
                 translation_domain=DOMAIN, translation_key="cannot_connect"
             ) from err
+
+        await self.async_record_selftest_from_data(data)
+        state = await self._async_load_selftest_state()
+        selftest = selftest_for_recommendation(state)
+        if selftest is not None:
+            data["selftest"] = selftest
+
         try:
             result = recommendation(
                 data, options_with_defaults(self.config_entry.options)
