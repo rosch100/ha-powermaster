@@ -77,19 +77,41 @@ async def test_safety_margin_is_written_to_the_options(
     hass: HomeAssistant, enable_custom_integrations: None, fake_api: None
 ) -> None:
     entry = await _setup(hass)
+    entity_id = _entity_id(hass, "number", "option_safety_margin_seconds")
+
+    # Entity shows minutes; options stay in seconds.
+    assert hass.states.get(entity_id).state == "3.0"
 
     await hass.services.async_call(
         "number",
         "set_value",
-        {
-            "entity_id": _entity_id(hass, "number", "option_safety_margin_seconds"),
-            "value": 120,
-        },
+        {"entity_id": entity_id, "value": 2},
         blocking=True,
     )
     await hass.async_block_till_done()
 
     assert entry.options[CONF_SAFETY_MARGIN] == 120
+
+
+async def test_safety_margin_round_trips_fractional_minutes(
+    hass: HomeAssistant, enable_custom_integrations: None, fake_api: None
+) -> None:
+    """Setting the displayed minute value must not floor leftover seconds away."""
+    entry = await _setup(hass, {CONF_SAFETY_MARGIN: 239})
+    entity_id = _entity_id(hass, "number", "option_safety_margin_seconds")
+    state = hass.states.get(entity_id)
+    assert state is not None
+    minutes = float(state.state)
+
+    await hass.services.async_call(
+        "number",
+        "set_value",
+        {"entity_id": entity_id, "value": minutes},
+        blocking=True,
+    )
+    await hass.async_block_till_done()
+
+    assert entry.options[CONF_SAFETY_MARGIN] == 239
 
 
 async def test_safety_margin_outside_the_range_is_refused(

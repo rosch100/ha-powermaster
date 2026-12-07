@@ -27,6 +27,7 @@ from .const import (
     CONF_TURN_OFF_UPS,
     DEFAULT_PORT,
     DOMAIN,
+    SECONDS_PER_MINUTE,
     options_with_defaults,
 )
 from .shutdown_recommendation import OS_SHUTDOWN_CHOICES
@@ -52,15 +53,20 @@ RECONFIGURE_SCHEMA = vol.Schema(
 )
 
 
+_MAX_SAFETY_MARGIN_MINUTES = OS_SHUTDOWN_CHOICES[-1] // SECONDS_PER_MINUTE
+
 _OS_SHUTDOWN_OPTIONS = [
-    selector.SelectOptionDict(value=str(choice), label=f"{choice // 60} min")
+    selector.SelectOptionDict(
+        value=str(choice), label=f"{choice // SECONDS_PER_MINUTE} min"
+    )
     for choice in OS_SHUTDOWN_CHOICES
 ]
 
 OPTIONS_SCHEMA = vol.Schema(
     {
+        # Form value is minutes; stored option remains seconds (see options step).
         vol.Required(CONF_SAFETY_MARGIN): vol.All(
-            vol.Coerce(int), vol.Range(min=0, max=OS_SHUTDOWN_CHOICES[-1])
+            vol.Coerce(int), vol.Range(min=0, max=_MAX_SAFETY_MARGIN_MINUTES)
         ),
         vol.Required(CONF_ASSUMED_OS_SHUTDOWN): vol.All(
             selector.SelectSelector(
@@ -175,9 +181,30 @@ class PowerMasterConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 def _suggested_options(options: Any) -> dict[str, Any]:
-    """Options as form suggestions; the dropdown values are text, so the shutdown time is a str."""
+    """Options as form suggestions; safety margin as minutes, shutdown dropdown as text."""
     values = options_with_defaults(options)
-    return {**values, CONF_ASSUMED_OS_SHUTDOWN: str(values[CONF_ASSUMED_OS_SHUTDOWN])}
+    return {
+        **values,
+        CONF_SAFETY_MARGIN: values[CONF_SAFETY_MARGIN] // SECONDS_PER_MINUTE,
+        CONF_ASSUMED_OS_SHUTDOWN: str(values[CONF_ASSUMED_OS_SHUTDOWN]),
+    }
+
+
+def _safety_margin_seconds_from_form(
+    minutes: int, stored_seconds: int
+) -> int:
+    """Convert form minutes to stored seconds without silently shortening remainder.
+
+    The options form edits whole minutes. A legacy store of 239 s suggests 3 min;
+    accepting that suggestion must keep 239 s, not write 180 s. Changing the
+    minutes field stores an exact whole-minute value.
+    """
+    if (
+        minutes == stored_seconds // SECONDS_PER_MINUTE
+        and stored_seconds % SECONDS_PER_MINUTE
+    ):
+        return stored_seconds
+    return minutes * SECONDS_PER_MINUTE
 
 
 class PowerMasterOptionsFlow(OptionsFlow):
@@ -188,6 +215,12 @@ class PowerMasterOptionsFlow(OptionsFlow):
     ) -> ConfigFlowResult:
         """Show and store the options."""
         if user_input is not None:
+            stored = options_with_defaults(self.config_entry.options)[
+                CONF_SAFETY_MARGIN
+            ]
+            user_input[CONF_SAFETY_MARGIN] = _safety_margin_seconds_from_form(
+                user_input[CONF_SAFETY_MARGIN], stored
+            )
             return self.async_create_entry(data=user_input)
         return self.async_show_form(
             step_id="init",

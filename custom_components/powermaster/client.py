@@ -1,8 +1,8 @@
-"""PowerMaster+ REST client: AES challenge login, reads and the explicit shutdown writes.
+"""PowerMaster+ REST client: AES challenge login, reads and explicit control writes.
 
 Logs in the same way as the PowerMaster+ web UI and reads the endpoints listed
-in ENDPOINTS. Writes happen only through `async_apply_shutdown_settings` and
-`async_run_command_test`, which the admin-only services `apply_recommended_shutdown_settings` and `run_command_test` start.
+in ENDPOINTS. Writes happen through shutdown settings, the command test, and the
+diagnostic start/stop calls (battery test, alarm test, runtime estimation).
 """
 
 from __future__ import annotations
@@ -23,9 +23,19 @@ from .shutdown_settings import ShutdownValues, build_payload, check_stored
 
 SHUTDOWN_SETTINGS_PATH = "rest/v1/shutdown/settings"
 COMMAND_TEST_PATH = "rest/v1/advanced/command/test"
+BATTERY_TEST_PATH = "rest/v1/diagnostic/battery_test"
+ALARM_TEST_PATH = "rest/v1/diagnostic/alarm_test"
+RUNTIME_CALIBRATION_PATH = "rest/v1/diagnostic/runtime_calibration"
+STOP_RUNTIME_CALIBRATION_PATH = "rest/v1/diagnostic/stop_runtime_calibration"
+DIAGNOSTIC_STATE_PATH = "rest/v1/diagnostic/state"
+CONNECTED_EQUIPMENT_PATH = "rest/v1/connected/equipment/all"
+SCHEDULED_SHUTDOWN_PATH = "rest/v1/scheduled/shutdown"
+SCHEDULED_SHUTDOWN_EDIT_PATH = "rest/v1/scheduled/shutdown/edit"
 # Value of "eventStage" in the command test request. Taken from the request the
 # PowerMaster+ web UI sends; this integration has not verified its meaning on a device.
 COMMAND_TEST_EVENT_STAGE = 0
+# Body the web UI sends for diagnostic start/stop POSTs (`http.post(path, null)`).
+JSON_NULL = b"null"
 
 # Endpoints read on every update. Keys are the names used inside the coordinator data.
 ENDPOINTS: dict[str, str] = {
@@ -35,7 +45,12 @@ ENDPOINTS: dict[str, str] = {
     "configuration": "rest/v1/ups/configuration/all",
     "energy": "rest/v1/energyuse/metrics",
     "events": "rest/v1/eventlogs/report/recent",
-    "calibration": "rest/v1/diagnostic/runtime_calibration",
+    "calibration": RUNTIME_CALIBRATION_PATH,
+    "battery_test": BATTERY_TEST_PATH,
+    "alarm_test": ALARM_TEST_PATH,
+    "diagnostic_state": DIAGNOSTIC_STATE_PATH,
+    "equipment": CONNECTED_EQUIPMENT_PATH,
+    "schedules": SCHEDULED_SHUTDOWN_PATH,
     "shutdown": SHUTDOWN_SETTINGS_PATH,
 }
 
@@ -186,12 +201,22 @@ class PowerMasterClient:
         return body
 
     async def _post_once(self, path: str, body: Any) -> tuple[int, Any]:
-        """Return the HTTP status and, on success, the JSON reply (None when empty)."""
-        async with self._session.post(
-            f"{self._base}{path}",
-            json=body,
-            headers={"Authorization": self._auth or ""},
-        ) as resp:
+        """Return the HTTP status and, on success, the JSON reply (None when empty).
+
+        `body is None` sends JSON `null`, matching the PowerMaster+ web UI for
+        diagnostic start/stop calls.
+        """
+        headers = {"Authorization": self._auth or ""}
+        if body is None:
+            headers["Content-Type"] = "application/json"
+            request = self._session.post(
+                f"{self._base}{path}", data=JSON_NULL, headers=headers
+            )
+        else:
+            request = self._session.post(
+                f"{self._base}{path}", json=body, headers=headers
+            )
+        async with request as resp:
             if resp.status != 200:
                 return resp.status, None
             text = await resp.text()
@@ -211,6 +236,13 @@ class PowerMasterClient:
         if status != 200:
             raise PowerMasterError(f"{path} failed: HTTP {status}")
         return reply
+
+    async def _post_diagnostic(self, path: str) -> None:
+        """Start or stop a diagnostic action (POST with JSON null), once."""
+        await self._login()
+        status, _reply = await self._post_once(path, None)
+        if status != 200:
+            raise PowerMasterError(f"{path} failed: HTTP {status}")
 
     @_serialized
     async def async_apply_shutdown_settings(self, values: ShutdownValues) -> None:
@@ -278,6 +310,39 @@ class PowerMasterClient:
                 f"no clean answer to the command test; the script may have run: {err}"
             ) from err
         return str(result)
+
+    @_serialized
+    async def async_get_battery_test(self) -> dict[str, Any]:
+        """Return the battery self-test status from PowerMaster+."""
+        body = await self._get(BATTERY_TEST_PATH)
+        if not isinstance(body, dict):
+            raise PowerMasterError("battery test status has an unexpected format")
+        return body
+
+    @_serialized
+    async def async_start_battery_test(self) -> None:
+        """Start the UPS battery self-test (same as Diagnostics → Battery Test)."""
+        await self._post_diagnostic(BATTERY_TEST_PATH)
+
+    @_serialized
+    async def async_start_alarm_test(self) -> None:
+        """Start the UPS alarm/buzzer test (same as Diagnostics → Alarm Test)."""
+        await self._post_diagnostic(ALARM_TEST_PATH)
+
+    @_serialized
+    async def async_start_runtime_calibration(self) -> None:
+        """Start runtime estimation; discharges the battery under load until stopped."""
+        await self._post_diagnostic(RUNTIME_CALIBRATION_PATH)
+
+    @_serialized
+    async def async_stop_runtime_calibration(self) -> None:
+        """Stop a running runtime estimation."""
+        await self._post_diagnostic(STOP_RUNTIME_CALIBRATION_PATH)
+
+    @_serialized
+    async def async_update_schedule(self, schedule: dict[str, Any]) -> None:
+        """Write one scheduled-shutdown row (same payload shape as the web UI edit)."""
+        await self._post(SCHEDULED_SHUTDOWN_EDIT_PATH, schedule)
 
     @_serialized
     async def get_data(self) -> dict[str, Any]:

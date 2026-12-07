@@ -39,6 +39,11 @@ Aktiv sind die Zustände von USV, Netz und Batterie, die Restlaufzeit, die Ausga
 | Letztes Ereignis / Anzahl Warnungen | Text / Anzahl | Diagnose | deaktiviert |
 | Kalibrierte Laufzeit | s | Diagnose | deaktiviert |
 | Datum und Ergebnis der Kalibrierung | Text | Diagnose | deaktiviert |
+| Angeschlossene / herunterfahr-geschützte Geräte | Anzahl | Diagnose | aktiv |
+| Liste angeschlossener Geräte | Text | Diagnose | deaktiviert |
+| Geplante / aktive geplante Herunterfahrvorgänge | Anzahl | Diagnose | aktiv |
+| Nächstes geplantes Herunterfahren | Zeitstempel | Diagnose | aktiv |
+| Nächste Wiedereinschaltung / Schedule-Liste | Zeitstempel / Text | Diagnose | deaktiviert |
 
 Begriffe der Statuswerte:
 
@@ -83,17 +88,20 @@ Schlägt die Anmeldung später fehl (zum Beispiel nach einer Passwortänderung),
 Die Integration berechnet die Herunterfahrzeit aus der angenommenen Dauer des Herunterfahrens des Betriebssystems und dem Sicherheitszuschlag (Optionen). Die Zeit wird auf die nächste Stufe des PowerMaster+ aufgerundet.
 
 - **Berechnete Herunterfahrzeit (Soll)** (Sensor): Wert, den die Integration für die Einstellung „Erforderliche Herunterfahrzeit“ berechnet. Er ist kein Messwert des Geräts und keine Einstellung, die du hier direkt ändern kannst. Weicht das Gerät davon ab, schreibt die Integration ihn.
-- **Geschätzte Restlaufzeit bis schwache Batterie** (Sensor): Laufzeit, die nach der letzten Kalibrierung bei kritisch niedrigem Akku voraussichtlich noch übrig ist. Das Herunterfahren beginnt laut PowerMaster+ spätestens bei dieser Stufe (Ereignis „Battery capacity is critically low“). Die Schätzung nimmt an, dass die Laufzeit linear mit dem Ladestand sinkt. Die tatsächliche Reserve kann kürzer sein.
-- **Automatisches Schreiben**: bei jeder Aktualisierung vergleicht die Integration die Herunterfahr-Einstellungen von PowerMaster+ mit der Empfehlung und schreibt die empfohlene Herunterfahrzeit und die Option „USV nach dem Herunterfahren abschalten“, wenn sie abweichen. Das geschieht auch nach einer Änderung der Optionen. Solange die Berechnung ein Problem meldet (zum Beispiel kein Akku oder keine Kalibrierung), schreibt sie nichts. Lehnt PowerMaster+ das Schreiben ab, protokolliert die Integration das Problem und versucht es nach einer Wartezeit von 30 s erneut. Die Wartezeit verdoppelt sich mit jedem Fehlschlag, höchstens bis 600 s.
-- Dienst `apply_recommended_shutdown_settings`: schreibt die berechnete Herunterfahrzeit sofort und die Option „USV nach dem Herunterfahren abschalten“, prüft danach, ob PowerMaster+ die Werte gespeichert hat, und lädt die Werte vorher neu. Er schreibt nichts, wenn die Reserve nicht reicht oder keine Kalibrierung vorliegt. Eine Kalibrierung startest du in PowerMaster+. Den Dienst können nur Administratoren aufrufen. Wurden die Werte gesendet, lassen sie sich danach aber nicht lesen, meldet der Dienst das Ergebnis als ungeprüft; die Werte prüfst du dann in der Weboberfläche von PowerMaster+.
+- **Geschätzte Restlaufzeit bis schwache Batterie** (Sensor): Laufzeit, die bei kritisch niedrigem Akku voraussichtlich noch übrig ist. Bevorzugt die letzte **Laufzeitschätzung** (Kalibrierung). Fehlt die, wird die Restlaufzeit nach einem erfolgreichen **Batterie-Selbsttest** verwendet. Das Herunterfahren beginnt laut PowerMaster+ spätestens bei dieser Stufe (Ereignis „Battery capacity is critically low“). Die Schätzung nimmt an, dass die Laufzeit linear mit dem Ladestand sinkt. Die tatsächliche Reserve kann kürzer sein.
+- **Automatisches Schreiben**: bei jeder Aktualisierung vergleicht die Integration die Herunterfahr-Einstellungen von PowerMaster+ mit der Empfehlung und schreibt die empfohlene Herunterfahrzeit und die Option „USV nach dem Herunterfahren abschalten“, wenn sie abweichen. Das geschieht auch nach einer Änderung der Optionen. Solange die Berechnung ein Problem meldet (zum Beispiel kein Akku oder weder Kalibrierung noch Selftest-Laufzeit), schreibt sie nichts. Lehnt PowerMaster+ das Schreiben ab, protokolliert die Integration das Problem und versucht es nach einer Wartezeit von 30 s erneut. Die Wartezeit verdoppelt sich mit jedem Fehlschlag, höchstens bis 600 s.
+- Dienst `apply_recommended_shutdown_settings`: schreibt die berechnete Herunterfahrzeit sofort und die Option „USV nach dem Herunterfahren abschalten“, prüft danach, ob PowerMaster+ die Werte gespeichert hat, und lädt die Werte vorher neu. Er schreibt nichts, wenn die Reserve nicht reicht oder keine Laufzeit-Referenz vorliegt. Zuerst eine Laufzeitschätzung oder einen Batterietest ausführen. Den Dienst können nur Administratoren aufrufen. Wurden die Werte gesendet, lassen sie sich danach aber nicht lesen, meldet der Dienst das Ergebnis als ungeprüft; die Werte prüfst du dann in der Weboberfläche von PowerMaster+.
 - Dienst `run_command_test` (nur für Administratoren): führt die in den Optionen eingetragene Befehlsdatei einmal aus. Die Befehlsdatei kann den Server herunterfahren. Der Button **Befehlsdatei-Test starten** tut dasselbe. Jeder Benutzer, der die Entitäten steuern darf, kann diesen Button drücken. Gib die Steuerung der PowerMaster+-Entitäten deshalb nur Benutzern, denen du ein Herunterfahren des Servers zutraust.
+- Diagnose (wie die PowerMaster+-Diagnoseseite): Buttons **Batterietest starten**, **Alarmtest starten**, **Laufzeitschätzung starten** und **Laufzeitschätzung stoppen** (Kategorie Diagnose). Dazu die Admin-Dienste `start_battery_test`, `start_alarm_test`, `start_runtime_estimation`, `stop_runtime_estimation`. Die Laufzeitschätzung entlädt den Akku unter Last, bis du stoppst oder der Test endet.
+- **Connected Equipment** (USV-Einstellung): Sensoren für die Anzahl registrierter Lasten und herunterfahr-geschützter Geräte (PowerMaster+ Remote). Leere Steckdosenplätze zählen nicht. Geräte legst du in der PowerMaster+-Oberfläche an; die Steckdosen-Zuordnung muss zur physischen Verkabelung passen, damit Remotes an NCL-Ausgängen vor dem Abschalten herunterfahren.
+- **Scheduled Shutdown** (USV-Einstellung): Sensoren für die Anzahl der Pläne und den nächsten Abschalt-/Wiedereinschaltzeitpunkt. Pro Plan gibt es einen Konfigurationsschalter **Geplantes Herunterfahren aktiv (…)**. Ein aktiver Plan fährt Local (und Remotes) herunter und schaltet danach den USV-Ausgang oder einen NCL-Bank ab; optional folgt die Wiedereinschaltung.
 
 ## Optionen
 
 Öffne den Eintrag und wähle **Konfigurieren**, um die Standardwerte der automatischen Herunterfahr-Einstellungen zu ändern:
 
-- **Sicherheitszuschlag (Sekunden)**: wird zur angenommenen Herunterfahrzeit des Betriebssystems addiert. Standard: 180 s. Maximal: 1800 s.
-- **Angenommene Herunterfahrzeit des Betriebssystems**: Herunterfahrzeit, bis ein gemessener Wert vorliegt. Standard: 180 s. Auswahl: 60, 120, 180, 300, 600, 900, 1200, 1500, 1800 s.
+- **Sicherheitszuschlag (Minuten)**: wird zur angenommenen Herunterfahrzeit des Betriebssystems addiert. Standard: 3 min. Maximal: 30 min.
+- **Angenommene Herunterfahrzeit des Betriebssystems**: Herunterfahrzeit, bis ein gemessener Wert vorliegt. Standard: 3 min. Auswahl: 1–30 min (gleiche Stufen wie auf der PowerMaster+-Seite).
 - **USV nach dem Herunterfahren abschalten**: dieselbe Einstellung wie auf der Seite von PowerMaster+. Standard: an.
 - **Befehlsdatei**: die Befehlsdatei, die der Dienst für den Befehlsdatei-Test ausführt. Standard: `default`.
 
@@ -101,7 +109,7 @@ Dieselben Optionen gibt es als Entitäten in der Kategorie Konfiguration: die Za
 
 ## Einschränkungen
 
-- Schreibt die zwei Herunterfahr-Einstellungen an der USV: automatisch, wie oben beschrieben, oder wenn du den Dienst `apply_recommended_shutdown_settings` aufrufst. Die Optionen schreibt sie in ihre eigene Konfiguration, wenn du die Entitäten oder die Optionen änderst. Der Befehlsdatei-Test führt nur die Befehlsdatei aus, über den Dienst und den Button. Keine anderen Steuerbefehle.
+- Schreibt die zwei Herunterfahr-Einstellungen an der USV: automatisch, wie oben beschrieben, oder wenn du den Dienst `apply_recommended_shutdown_settings` aufrufst. Die Optionen schreibt sie in ihre eigene Konfiguration, wenn du die Entitäten oder die Optionen änderst. Der Befehlsdatei-Test führt die konfigurierte Befehlsdatei aus. Die Diagnose-Buttons/Dienste starten bzw. stoppen Batterietest, Alarmtest und Laufzeitschätzung. Jeder Schalter **Geplantes Herunterfahren aktiv** schreibt das `active`-Flag dieses Plans in PowerMaster+. Keine anderen Steuerbefehle (Geräte anlegen/ändern bleibt in der PowerMaster+-Oberfläche).
 - Das Anmeldeverfahren ist aus der Weboberfläche von PowerMaster+ abgeleitet und kann sich mit einem Update von PowerMaster+ ändern.
 
 ## Unterstützte Geräte

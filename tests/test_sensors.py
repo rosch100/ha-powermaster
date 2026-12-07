@@ -19,7 +19,8 @@ from custom_components.powermaster.values import (
     calibrated_runtime_seconds,
     number_from_text,
 )
-from homeassistant.const import EntityCategory
+from homeassistant.components.sensor import SensorDeviceClass
+from homeassistant.const import EntityCategory, UnitOfTime
 from homeassistant.helpers.device_registry import DeviceInfo
 
 SAMPLE_STATUS: dict[str, Any] = {
@@ -84,8 +85,57 @@ SAMPLE_DATA: dict[str, Any] = {
         "runtimeMinute": 5,
         "date": "2026-11-30 16:00",
         "testResult": "NONE",
+        "startDisabled": False,
+        "stopDisabled": False,
+        "processing": False,
+    },
+    "battery_test": {
+        "date": None,
+        "result": 0,
+        "processing": False,
+        "initiateDisabled": False,
+        "diagnosticsTestResult": "NONE",
+    },
+    "alarm_test": {"date": None, "testDisabled": False},
+    "diagnostic_state": {
+        "communicationAvailable": True,
+        "calibrationSupported": True,
+        "buzzerSupported": True,
+        "indicatorSupported": False,
     },
     "events": [{"description": "Battery is not present, the UPS cannot provide."}],
+    "equipment": {
+        "agent": {
+            "id": 1,
+            "name": "HyperV",
+            "type": "AGENT",
+            "outletId": 1,
+            "address": "169.254.134.198",
+            "protectedSystem": False,
+            "childEquipmentDatas": [
+                {
+                    "id": 1,
+                    "name": "HyperV",
+                    "type": "AGENT",
+                    "outletId": 1,
+                    "bankType": "CL",
+                    "address": "169.254.134.198",
+                    "protectedSystem": True,
+                    "childEquipmentDatas": [],
+                },
+                {
+                    "id": -1,
+                    "name": "",
+                    "type": "EMPTY",
+                    "outletId": 2,
+                    "protectedSystem": False,
+                    "childEquipmentDatas": [],
+                },
+            ],
+        },
+        "protectedDevices": [],
+    },
+    "schedules": [],
     "shutdown": {
         "necessaryShutdownTime": 600,
         "osShutdownType": 1,
@@ -132,6 +182,14 @@ EXPECTED: dict[str, Any] = {
     "recommended_shutdown_time": 600,
     "device_shutdown_time": 600,
     "battery_reserve": None,
+    "connected_equipment_count": 1,
+    "shutdown_protected_count": 1,
+    "connected_equipment_summary": "HyperV",
+    "scheduled_shutdown_count": 0,
+    "active_scheduled_shutdown_count": 0,
+    "next_scheduled_shutdown": None,
+    "next_scheduled_restore": None,
+    "scheduled_shutdown_summary": None,
 }
 
 
@@ -245,6 +303,11 @@ ENABLED_BY_DEFAULT = {
     "recommended_shutdown_time",
     "battery_reserve",
     "device_shutdown_time",
+    "connected_equipment_count",
+    "shutdown_protected_count",
+    "scheduled_shutdown_count",
+    "active_scheduled_shutdown_count",
+    "next_scheduled_shutdown",
 }
 
 
@@ -259,6 +322,25 @@ def test_energy_is_not_a_lifetime_counter() -> None:
     """The energy counter restarts with the communication window; no TOTAL state."""
     energy = next(s for s in SENSORS if s.key == "energy_total")
     assert energy.state_class is None
+
+
+def test_duration_sensors_suggest_readable_units() -> None:
+    """API values stay in seconds; the UI suggests minutes (days for long intervals)."""
+    by_key = {sensor.key: sensor for sensor in SENSORS}
+    for key in (
+        "battery_runtime",
+        "device_shutdown_time",
+        "runtime_estimate",
+        "recommended_shutdown_time",
+        "battery_reserve",
+    ):
+        sensor = by_key[key]
+        assert sensor.device_class is SensorDeviceClass.DURATION
+        assert sensor.native_unit_of_measurement is UnitOfTime.SECONDS
+        assert sensor.suggested_unit_of_measurement is UnitOfTime.MINUTES
+        assert sensor.suggested_display_precision == 0
+    test_period = by_key["battery_test_period"]
+    assert test_period.suggested_unit_of_measurement is UnitOfTime.DAYS
 
 
 def test_diagnostic_sensors_are_marked() -> None:
