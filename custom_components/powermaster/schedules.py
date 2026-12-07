@@ -7,7 +7,7 @@ offTime/onTime are JavaScript Date.valueOf() milliseconds.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, Final
 
 SCHEDULE_TYPE_ONCE: Final = 0
@@ -37,12 +37,12 @@ def active_schedules(data: dict[str, Any]) -> list[dict[str, Any]]:
 def _ms_to_datetime(value: Any) -> datetime | None:
     if not isinstance(value, (int, float)) or value <= 0:
         return None
-    return datetime.fromtimestamp(value / 1000.0, tz=timezone.utc)
+    return datetime.fromtimestamp(value / 1000.0, tz=UTC)
 
 
 def next_shutdown_datetime(data: dict[str, Any]) -> datetime | None:
     """Earliest future offTime among active schedules."""
-    now = datetime.now(tz=timezone.utc)
+    now = datetime.now(tz=UTC)
     candidates: list[datetime] = []
     for item in active_schedules(data):
         moment = _ms_to_datetime(item.get("offTime"))
@@ -53,7 +53,7 @@ def next_shutdown_datetime(data: dict[str, Any]) -> datetime | None:
 
 def next_restore_datetime(data: dict[str, Any]) -> datetime | None:
     """Earliest future onTime among active schedules that restore power."""
-    now = datetime.now(tz=timezone.utc)
+    now = datetime.now(tz=UTC)
     candidates: list[datetime] = []
     for item in active_schedules(data):
         if item.get("onActive") is not True:

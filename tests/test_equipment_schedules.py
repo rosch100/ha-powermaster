@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import copy
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from unittest.mock import MagicMock
 
@@ -14,6 +14,7 @@ from custom_components.powermaster.equipment import (
     equipment_attribute_list,
     equipment_entries,
     equipment_names_summary,
+    equipment_public_fields,
     named_equipment,
     shutdown_protected_attribute_list,
     shutdown_protected_equipment,
@@ -60,6 +61,20 @@ def test_named_equipment_skips_empty_outlets() -> None:
     assert shutdown_protected_attribute_list(SAMPLE_DATA) == equipment_attribute_list(
         SAMPLE_DATA
     )
+    detailed = {
+        "id": 9,
+        "name": "Nas",
+        "type": "REMOTE",
+        "address": "192.168.1.10",
+        "outletId": 2,
+        "bankType": "NCL",
+        "protectedSystem": True,
+        "location": "Rack A",
+        "contact": "ops@example.com",
+        "childEquipmentDatas": [],
+    }
+    assert equipment_public_fields(detailed)["location"] == "Rack A"
+    assert equipment_public_fields(detailed)["contact"] == "ops@example.com"
 
 
 def test_equipment_entries_handles_missing_or_nested_trees() -> None:
@@ -105,7 +120,7 @@ def test_equipment_entries_handles_missing_or_nested_trees() -> None:
 
 
 def test_next_shutdown_picks_the_earliest_active_future() -> None:
-    now = datetime.now(tz=timezone.utc)
+    now = datetime.now(tz=UTC)
     soon = now + timedelta(hours=2)
     later = now + timedelta(days=1)
     past = now - timedelta(hours=1)
@@ -166,7 +181,7 @@ def test_schedule_helpers_cover_restore_and_invalid_rows() -> None:
     assert schedule_type_name({"type": "daily"}) is None
     assert schedule_type_name({"type": 9}) is None
     assert schedules_summary({"schedules": []}) is None
-    now = datetime.now(tz=timezone.utc)
+    now = datetime.now(tz=UTC)
     data = {
         "schedules": [
             {
@@ -201,7 +216,7 @@ async def test_schedule_active_switch_is_created_and_writes(
     enable_custom_integrations: None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    now = datetime.now(tz=timezone.utc)
+    now = datetime.now(tz=UTC)
     data = copy.deepcopy(SAMPLE_DATA)
     data["status"]["battery"]["stateText"] = "Normal"
     data["schedules"] = [
