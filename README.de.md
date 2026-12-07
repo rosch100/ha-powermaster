@@ -1,6 +1,6 @@
 # PowerMaster+ für Home Assistant
 
-Sensoren für USV-Geräte von PowerWalker, die über **PowerMaster+ Local** verwaltet werden, sowie eine optionale automatische Konfiguration der Herunterfahrzeit.
+Sensoren, Diagnose-Aktionen und optionale automatische Herunterfahr-Konfiguration für USV-Geräte von PowerWalker, die über **PowerMaster+ Local** verwaltet werden.
 Die Integration meldet sich wie die Weboberfläche am lokalen PowerMaster+-Dienst an und liest den USV-Status alle 60 Sekunden.
 
 > Englische Version: [README.md](README.md)
@@ -9,7 +9,15 @@ Die Integration meldet sich wie die Weboberfläche am lokalen PowerMaster+-Diens
 
 Die Namen orientieren sich an der Home-Assistant-Integration NUT, wenn es dort einen entsprechenden Wert gibt. Die Entity-IDs setzen sich aus dem Gerätenamen und dem englischen Namen des Sensors zusammen, zum Beispiel `sensor.powermaster_500r_input_status_mains`.
 
-Aktiv sind die Zustände von USV, Netz und Batterie, die Restlaufzeit, die Ausgangslast, der Energieverbrauch und die berechneten Herunterfahr-Werte. Frequenzen und die Ausgangsspannung sind deaktiviert. Die Werte mit „(Gerät)“ stehen in der Kategorie Diagnose, weil Home Assistant Sensoren nicht in der Kategorie Konfiguration zulässt.
+Aktiv sind Live-Status, Energie, Batterie-Reserve sowie das Paar Herunterfahrzeit Soll/USV. Frequenzen und Ausgangsspannung sind deaktiviert. Geräte-Einstellungen und Diagnose stehen in der Kategorie Diagnose (Home Assistant erlaubt keine Sensoren unter Konfiguration).
+
+**Herunterfahrzeiten (nicht dasselbe):**
+
+| Rolle | Entität | Kategorie |
+|---|---|---|
+| Eingabe (wie lange das OS braucht) | Angenommene OS-Herunterfahrdauer + Sicherheitszuschlag | Konfiguration |
+| Sollwert für die USV | Erforderliche Herunterfahrzeit (Soll) | Diagnose |
+| Wert auf der USV | Erforderliche Herunterfahrzeit (USV) | Diagnose |
 
 | Sensor | Einheit | Kategorie | Standard |
 |---|---|---|---|
@@ -19,31 +27,47 @@ Aktiv sind die Zustände von USV, Netz und Batterie, die Restlaufzeit, die Ausga
 | Ausgangslast | % | – | aktiv |
 | Ausgangsstatus | Text | – | aktiv |
 | Batterie-Ladung | % | – | aktiv |
-| Restlaufzeit der Batterie | s | – | aktiv |
+| Restlaufzeit der Batterie | s (UI oft min) | – | aktiv |
 | Batteriezustand | Text | – | aktiv |
+| Geschätzte Restlaufzeit bis schwache Batterie | s (UI oft min) | – | aktiv |
 | Energieverbrauch gesamt | kWh | – | aktiv |
-| Berechnete Herunterfahrzeit (Soll) | s | – | aktiv |
-| Geschätzte Restlaufzeit bis schwache Batterie | s | – | aktiv |
 | Eingangsfrequenz | Hz | – | deaktiviert |
 | Ausgangsspannung | V | – | deaktiviert |
 | Ausgangsfrequenz | Hz | – | deaktiviert |
 | Batteriespannung | V | – | deaktiviert |
-| Erforderliche Herunterfahrzeit (Gerät) | s | Diagnose | aktiv |
-| Schwelle schwache Batterie (Gerät) | % | Diagnose | aktiv |
-| Obere / Untere Umschaltschwelle (Gerät) | V | Diagnose | deaktiviert |
-| Nominale Ausgangsspannung (Gerät) | V | Diagnose | deaktiviert |
-| Frequenzmodus (Gerät) | Text | Diagnose | deaktiviert |
-| Intervall des Batterie-Selbsttests (Gerät) | s | Diagnose | deaktiviert |
+| Erforderliche Herunterfahrzeit (Soll) | s (UI oft min) | Diagnose | aktiv |
+| Erforderliche Herunterfahrzeit (USV) | s (UI oft min) | Diagnose | aktiv |
+| Schwelle schwache Batterie (USV) | % | Diagnose | aktiv |
+| Obere / Untere Umschaltschwelle (USV) | V | Diagnose | deaktiviert |
+| Nominale Ausgangsspannung (USV) | V | Diagnose | deaktiviert |
+| Frequenzmodus (USV) | Text | Diagnose | deaktiviert |
+| Intervall des Batterie-Selbsttests (USV) | s (UI oft Tage) | Diagnose | deaktiviert |
 | Batterie gewechselt am / Nächster Batteriewechsel | Text | Diagnose | deaktiviert |
 | CO2-Emissionen gesamt | kg | Diagnose | deaktiviert |
 | Letztes Ereignis / Anzahl Warnungen | Text / Anzahl | Diagnose | deaktiviert |
-| Kalibrierte Laufzeit | s | Diagnose | deaktiviert |
+| Kalibrierte Laufzeit | s (UI oft min) | Diagnose | deaktiviert |
 | Datum und Ergebnis der Kalibrierung | Text | Diagnose | deaktiviert |
-| Angeschlossene / herunterfahr-geschützte Geräte | Anzahl | Diagnose | aktiv |
+| Anzahl angeschlossener / herunterfahr-geschützter Geräte | Anzahl (ganz) | Diagnose | aktiv |
 | Liste angeschlossener Geräte | Text | Diagnose | deaktiviert |
-| Geplante / aktive geplante Herunterfahrvorgänge | Anzahl | Diagnose | aktiv |
+| Liste herunterfahr-geschützter Geräte | Text | Diagnose | aktiv |
+| Anzahl geplanter Herunterfahrvorgänge | Anzahl (ganz) | Diagnose | aktiv |
+| Anzahl aktiver geplanter Herunterfahrvorgänge | Anzahl (ganz) | Diagnose | deaktiviert |
 | Nächstes geplantes Herunterfahren | Zeitstempel | Diagnose | aktiv |
 | Nächste Wiedereinschaltung / Schedule-Liste | Zeitstempel / Text | Diagnose | deaktiviert |
+
+Weitere Entitäten (nicht in der Sensortabelle):
+
+| Entität | Kategorie | Standard |
+|---|---|---|
+| Buttons: Batterietest starten, Alarmtest starten, Laufzeitschätzung starten / stoppen | Diagnose | aktiv |
+| Button: Befehlsdatei-Test starten | Konfiguration | aktiv |
+| Schalter: USV nach dem Herunterfahren des Betriebssystems abschalten | Konfiguration | aktiv |
+| Schalter: Geplantes Herunterfahren aktiv (…) (einer pro Plan) | Konfiguration | aktiv |
+| Zahl: Sicherheitszuschlag | Konfiguration | aktiv |
+| Auswahl: Angenommene OS-Herunterfahrdauer | Konfiguration | aktiv |
+| Text: Befehlsdatei | Konfiguration | aktiv |
+
+Dauer-Sensoren speichern die native Einheit in Sekunden (bzw. Tagen beim Selbsttest-Intervall). Home Assistant kann sie über `suggested_unit_of_measurement` in Minuten oder Tagen anzeigen.
 
 Begriffe der Statuswerte:
 
@@ -55,7 +79,7 @@ Begriffe der Statuswerte:
 
 Die Geräteseite zeigt die festen USV-Daten: Modell (`500R`), Nennleistung und Hardwareversion.
 
-Nicht enthalten: Änderung der USV-Einstellungen außer den zwei Herunterfahr-Einstellungen (siehe unten). Die übrigen Einstellungen liest die Integration nur.
+Von Home Assistant aus schreibbar an der USV: die zwei automatischen Herunterfahr-Einstellungen, das `active`-Flag jedes Plans sowie die Diagnose-/Befehlsdatei-Aktionen unten. Geräte anlegen/ändern und andere USV-Einstellungen bleiben in der PowerMaster+-Oberfläche; die Integration liest sie nur.
 
 ## Einrichtung
 
@@ -87,25 +111,35 @@ Schlägt die Anmeldung später fehl (zum Beispiel nach einer Passwortänderung),
 
 Die Integration berechnet die Herunterfahrzeit aus der angenommenen Dauer des Herunterfahrens des Betriebssystems und dem Sicherheitszuschlag (Optionen). Die Zeit wird auf die nächste Stufe des PowerMaster+ aufgerundet.
 
-- **Berechnete Herunterfahrzeit (Soll)** (Sensor): Wert, den die Integration für die Einstellung „Erforderliche Herunterfahrzeit“ berechnet. Er ist kein Messwert des Geräts und keine Einstellung, die du hier direkt ändern kannst. Weicht das Gerät davon ab, schreibt die Integration ihn.
+- **Erforderliche Herunterfahrzeit (Soll)** (Sensor): `angenommene OS-Dauer + Sicherheitszuschlag`, aufgerundet auf eine PowerMaster+-Stufe. Derselbe Einstellungsname wie auf der USV; weicht der USV-Wert ab, schreibt die Integration diesen Sollwert.
 - **Geschätzte Restlaufzeit bis schwache Batterie** (Sensor): Laufzeit, die bei kritisch niedrigem Akku voraussichtlich noch übrig ist. Bevorzugt die letzte **Laufzeitschätzung** (Kalibrierung). Fehlt die, wird die Restlaufzeit nach einem erfolgreichen **Batterie-Selbsttest** verwendet. Das Herunterfahren beginnt laut PowerMaster+ spätestens bei dieser Stufe (Ereignis „Battery capacity is critically low“). Die Schätzung nimmt an, dass die Laufzeit linear mit dem Ladestand sinkt. Die tatsächliche Reserve kann kürzer sein.
 - **Automatisches Schreiben**: bei jeder Aktualisierung vergleicht die Integration die Herunterfahr-Einstellungen von PowerMaster+ mit der Empfehlung und schreibt die empfohlene Herunterfahrzeit und die Option „USV nach dem Herunterfahren abschalten“, wenn sie abweichen. Das geschieht auch nach einer Änderung der Optionen. Solange die Berechnung ein Problem meldet (zum Beispiel kein Akku oder weder Kalibrierung noch Selftest-Laufzeit), schreibt sie nichts. Lehnt PowerMaster+ das Schreiben ab, protokolliert die Integration das Problem und versucht es nach einer Wartezeit von 30 s erneut. Die Wartezeit verdoppelt sich mit jedem Fehlschlag, höchstens bis 600 s.
-- Dienst `apply_recommended_shutdown_settings`: schreibt die berechnete Herunterfahrzeit sofort und die Option „USV nach dem Herunterfahren abschalten“, prüft danach, ob PowerMaster+ die Werte gespeichert hat, und lädt die Werte vorher neu. Er schreibt nichts, wenn die Reserve nicht reicht oder keine Laufzeit-Referenz vorliegt. Zuerst eine Laufzeitschätzung oder einen Batterietest ausführen. Den Dienst können nur Administratoren aufrufen. Wurden die Werte gesendet, lassen sie sich danach aber nicht lesen, meldet der Dienst das Ergebnis als ungeprüft; die Werte prüfst du dann in der Weboberfläche von PowerMaster+.
-- Dienst `run_command_test` (nur für Administratoren): führt die in den Optionen eingetragene Befehlsdatei einmal aus. Die Befehlsdatei kann den Server herunterfahren. Der Button **Befehlsdatei-Test starten** tut dasselbe. Jeder Benutzer, der die Entitäten steuern darf, kann diesen Button drücken. Gib die Steuerung der PowerMaster+-Entitäten deshalb nur Benutzern, denen du ein Herunterfahren des Servers zutraust.
-- Diagnose (wie die PowerMaster+-Diagnoseseite): Buttons **Batterietest starten**, **Alarmtest starten**, **Laufzeitschätzung starten** und **Laufzeitschätzung stoppen** (Kategorie Diagnose). Dazu die Admin-Dienste `start_battery_test`, `start_alarm_test`, `start_runtime_estimation`, `stop_runtime_estimation`. Die Laufzeitschätzung entlädt den Akku unter Last, bis du stoppst oder der Test endet.
-- **Connected Equipment** (USV-Einstellung): Sensoren für die Anzahl registrierter Lasten und herunterfahr-geschützter Geräte (PowerMaster+ Remote). Leere Steckdosenplätze zählen nicht. Geräte legst du in der PowerMaster+-Oberfläche an; die Steckdosen-Zuordnung muss zur physischen Verkabelung passen, damit Remotes an NCL-Ausgängen vor dem Abschalten herunterfahren.
+- **Connected Equipment** (USV-Einstellung): Sensoren für die Anzahl registrierter Lasten und herunterfahr-geschützter Geräte (PowerMaster+ Local-Host und/oder Remote). Leere Steckdosenplätze zählen nicht. Die Liste der geschützten Geräte und die Anzahlsensoren liefern Name, Adresse, Steckdose und Bank als Attribute. Geräte legst du in der PowerMaster+-Oberfläche an; die Steckdosen-Zuordnung muss zur physischen Verkabelung passen, damit Remotes an NCL-Ausgängen vor dem Abschalten herunterfahren. Das geordnete Herunterfahren des Betriebssystems erledigt PowerMaster+ Local/Remote selbst — dafür sind weder Home-Assistant-Skripte noch zusätzliche Befehlsdateien nötig (Befehlsdateien bleiben optional nur für eigene Anwendungen). Zur Zuordnung zu einer anderen HA-Integration (z. B. Glances auf demselben Host) genügen Geräte-Name und/oder die Local-Host-IP aus der Integrationskonfiguration: Remotes zeigen in `address` oft die LAN-IP, der Local-Agent selbst kann eine Link-Local-Adresse melden, während Monitoring (Glances usw.) die LAN-IP desselben Hosts nutzt.
 - **Scheduled Shutdown** (USV-Einstellung): Sensoren für die Anzahl der Pläne und den nächsten Abschalt-/Wiedereinschaltzeitpunkt. Pro Plan gibt es einen Konfigurationsschalter **Geplantes Herunterfahren aktiv (…)**. Ein aktiver Plan fährt Local (und Remotes) herunter und schaltet danach den USV-Ausgang oder einen NCL-Bank ab; optional folgt die Wiedereinschaltung.
+
+## Dienste
+
+Alle Dienste erwarten den Konfigurationseintrag (`entry_id`). Aufruf unter **Entwicklerwerkzeuge → Aktionen** oder aus Automationen. Sofern nicht anders vermerkt, dürfen nur Administratoren diese Dienste aufrufen. Die zugehörigen Buttons am Gerät stehen jedem zur Verfügung, der die PowerMaster+-Entitäten steuern darf.
+
+| Dienst | Wirkung |
+|---|---|
+| `powermaster.apply_recommended_shutdown_settings` | Schreibt die berechnete Herunterfahrzeit und „USV nach dem Herunterfahren abschalten“, liest sie zurück, aktualisiert vorher. Schreibt nichts, wenn die Reserve nicht reicht oder keine Laufzeit-Referenz vorliegt (zuerst Laufzeitschätzung oder Batterietest). Ist der Schreibvorgang nicht prüfbar, meldet der Dienst das; dann in der PowerMaster+-Oberfläche nachsehen. |
+| `powermaster.run_command_test` | Führt die Befehlsdatei aus den Optionen einmal aus. Die Datei kann den Host herunterfahren. Der Button **Befehlsdatei-Test starten** tut dasselbe für Nutzer mit Entitätssteuerung. |
+| `powermaster.start_battery_test` | Startet den Batterie-Selbsttest; nach Erfolg wird die Restlaufzeit für die Herunterfahr-Reserve gespeichert, wenn noch keine Kalibrierung vorliegt. Button: **Batterietest starten**. |
+| `powermaster.start_alarm_test` | Startet den Alarm-/Summer-Test. Button: **Alarmtest starten**. |
+| `powermaster.start_runtime_estimation` | Startet die Laufzeitschätzung (Entladung unter Last bis Stopp oder Ende). Button: **Laufzeitschätzung starten**. |
+| `powermaster.stop_runtime_estimation` | Stoppt eine laufende Laufzeitschätzung. Button: **Laufzeitschätzung stoppen**. |
 
 ## Optionen
 
 Öffne den Eintrag und wähle **Konfigurieren**, um die Standardwerte der automatischen Herunterfahr-Einstellungen zu ändern:
 
-- **Sicherheitszuschlag (Minuten)**: wird zur angenommenen Herunterfahrzeit des Betriebssystems addiert. Standard: 3 min. Maximal: 30 min.
-- **Angenommene Herunterfahrzeit des Betriebssystems**: Herunterfahrzeit, bis ein gemessener Wert vorliegt. Standard: 3 min. Auswahl: 1–30 min (gleiche Stufen wie auf der PowerMaster+-Seite).
+- **Sicherheitszuschlag (Minuten)**: wird zur angenommenen OS-Herunterfahrdauer addiert. Standard: 3 min. Maximal: 30 min.
+- **Angenommene OS-Herunterfahrdauer**: wie lange das Betriebssystem zum Herunterfahren braucht (Eingabe für den Sollwert). Standard: 3 min. Auswahl: 1–30 min (gleiche Stufen wie auf der PowerMaster+-Seite).
 - **USV nach dem Herunterfahren abschalten**: dieselbe Einstellung wie auf der Seite von PowerMaster+. Standard: an.
 - **Befehlsdatei**: die Befehlsdatei, die der Dienst für den Befehlsdatei-Test ausführt. Standard: `default`.
 
-Dieselben Optionen gibt es als Entitäten in der Kategorie Konfiguration: die Zahl-Entität **Sicherheitszuschlag**, die Auswahl **Angenommene Herunterfahrzeit des Betriebssystems (Einstellung)**, den Schalter **USV nach dem Herunterfahren des Betriebssystems abschalten** und das Textfeld **Befehlsdatei**. Eine Änderung lädt die Integration neu und berechnet die Herunterfahrzeit neu.
+Dieselben Optionen gibt es als Entitäten in der Kategorie Konfiguration: die Zahl-Entität **Sicherheitszuschlag**, die Auswahl **Angenommene OS-Herunterfahrdauer**, den Schalter **USV nach dem Herunterfahren des Betriebssystems abschalten** und das Textfeld **Befehlsdatei**. Eine Änderung lädt die Integration neu und berechnet die erforderliche Herunterfahrzeit (Soll) neu.
 
 ## Einschränkungen
 
@@ -125,6 +159,8 @@ Dieselben Optionen gibt es als Entitäten in der Kategorie Konfiguration: die Za
 - Eine Benachrichtigung erhalten, wenn die USV auf Batteriebetrieb umschaltet oder der Batteriestand niedrig ist.
 - Energieverbrauch und CO2-Emission der USV erfassen.
 - Batterie-Testintervall und Ergebnis der Kalibrierung im Blick behalten.
+- Batterietest oder Laufzeitschätzung aus Home Assistant starten und ein Scheduled Shutdown ohne PowerMaster+-UI aktivieren oder deaktivieren.
+- Vor dem Abschalten eines NCL-Banks oder USV-Ausgangs sehen, welche Lasten herunterfahr-geschützt sind (Liste + Attribute), und diese Namen/Adressen mit anderen Host-Sensoren (z. B. Glances) abgleichen.
 
 ## Automationsbeispiele
 
@@ -171,6 +207,8 @@ Ersetze `notify.mein_geraet` durch dein eigenes Benachrichtigungsziel. Die Entit
 | *Verbindung nicht möglich* | Prüfe Host und Port (`3052`). Öffne `http://<Host>:3052/local/` im Browser vom Home-Assistant-Rechner aus. |
 | Batterie-Entitäten sind *nicht verfügbar* | Die USV meldet *Not Present*: Es ist keine Batterie erkannt. Die Batteriewerte sind erst verfügbar, wenn eine Batterie erkannt wird. |
 | Diagnosesensoren fehlen | Die meisten Diagnosesensoren sind standardmäßig deaktiviert. Aktiviere sie in den Entitätseinstellungen. |
+| Berechnete Herunterfahrzeit / Reserve bleibt unbekannt | Weder Kalibrierung noch erfolgreiche Selftest-Laufzeit vorhanden. **Laufzeitschätzung starten** oder **Batterietest starten**, auf erfolgreiches Ende warten. |
+| Integration lädt nach manuellem Dateikopieren nicht | Keine Backup-Ordner namens `powermaster.bak-*` unter `custom_components/` belassen. Home Assistant wertet den Punkt im Namen als verschachteltes Modul. Backups außerhalb dieses Verzeichnisses ablegen. |
 
 Für eine Fehlermeldung die Diagnosedaten des Eintrags herunterladen (**Einstellungen → Geräte & Dienste → PowerMaster+ → Diagnosedaten herunterladen**). Zugangsdaten und persönliche Angaben sind geschwärzt.
 

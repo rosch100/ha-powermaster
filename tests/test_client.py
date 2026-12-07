@@ -166,3 +166,38 @@ async def test_second_forbidden_after_relogin_raises_error() -> None:
     with pytest.raises(PowerMasterError, match="HTTP 403"):
         await _client(server).get_data()
     assert len(server.login_payloads) == 2
+
+
+async def test_battery_test_status_must_be_an_object() -> None:
+    class BatteryStatusServer(FakePowerMaster):
+        def get(self, url: str, **kwargs: Any) -> FakeResponse:
+            path = url.split("/local/", 1)[1]
+            if path == ENDPOINTS["battery_test"]:
+                return FakeResponse(200, json_body=["not", "a", "dict"])
+            return super().get(url, **kwargs)
+
+    server = BatteryStatusServer(status_codes=[200])
+    client = _client(server)
+    await client.async_validate()
+    with pytest.raises(PowerMasterError, match="unexpected format"):
+        await client.async_get_battery_test()
+
+
+async def test_update_schedule_posts_the_schedule_row() -> None:
+    class ScheduleServer(FakePowerMaster):
+        def __init__(self) -> None:
+            super().__init__(status_codes=[200])
+            self.schedule_posts: list[Any] = []
+
+        def post(self, url: str, **kwargs: Any) -> FakeResponse:
+            if "scheduled/shutdown/edit" in url:
+                self.schedule_posts.append(kwargs.get("json"))
+                return FakeResponse(200, json_body={"ok": True})
+            return super().post(url, **kwargs)
+
+    server = ScheduleServer()
+    client = _client(server)
+    await client.async_validate()
+    payload = {"id": 7, "active": False}
+    await client.async_update_schedule(payload)
+    assert server.schedule_posts == [payload]

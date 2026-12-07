@@ -121,10 +121,8 @@ class DiagnosticButton(PowerMasterEntity, ButtonEntity):
     def available(self) -> bool:
         if not super().available:
             return False
-        data = self.coordinator.data
-        if data is None:
-            return False
-        return self.entity_description.available_fn(data)
+        # PowerMasterEntity.available already requires coordinator.data.
+        return self.entity_description.available_fn(self.coordinator.data)
 
     async def async_press(self) -> None:
         await self.entity_description.press(self._entry)

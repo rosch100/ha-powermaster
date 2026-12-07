@@ -37,6 +37,9 @@ class PowerMasterEntity(CoordinatorEntity[PowerMasterCoordinator]):
     def available(self) -> bool:
         if not super().available:
             return False
+        data = self.coordinator.data
+        if data is None:
+            return False
         if self._requires_battery:
-            return battery_present(self.coordinator.data)
+            return battery_present(data)
         return True

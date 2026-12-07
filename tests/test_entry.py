@@ -126,6 +126,25 @@ async def test_entry_can_be_unloaded_and_reloaded(
     assert entry.state is ConfigEntryState.LOADED
 
 
+async def test_removing_the_entry_clears_the_selftest_store(
+    hass: HomeAssistant, enable_custom_integrations: None, fake_api: None
+) -> None:
+    from custom_components.powermaster.selftest import selftest_store
+
+    entry = MockConfigEntry(domain=DOMAIN, unique_id="192.168.254.3", data=ENTRY_DATA)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    store = selftest_store(hass, entry.entry_id)
+    await store.async_save({"runtime_seconds": 100})
+    assert await store.async_load() is not None
+
+    assert await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    assert await store.async_load() is None
+
+
 async def test_diagnostics_redacts_credentials_and_personal_data(
     hass: HomeAssistant, enable_custom_integrations: None, fake_api: None
 ) -> None:

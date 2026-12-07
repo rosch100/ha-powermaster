@@ -8,22 +8,30 @@ from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
-from custom_components.powermaster.client import PowerMasterClient
+from custom_components.powermaster.client import PowerMasterClient, PowerMasterError
 from custom_components.powermaster.const import DOMAIN
 from custom_components.powermaster.equipment import (
+    equipment_attribute_list,
+    equipment_entries,
     equipment_names_summary,
     named_equipment,
+    shutdown_protected_attribute_list,
     shutdown_protected_equipment,
+    shutdown_protected_summary,
 )
 from custom_components.powermaster.schedules import (
     active_schedules,
+    next_restore_datetime,
     next_shutdown_datetime,
+    schedule_list,
+    schedule_type_name,
     schedules_summary,
 )
 from custom_components.powermaster.switch import ScheduleActiveSwitch
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from pytest_homeassistant.common import MockConfigEntry
@@ -38,6 +46,62 @@ def test_named_equipment_skips_empty_outlets() -> None:
     assert named[0]["name"] == "HyperV"
     assert len(shutdown_protected_equipment(SAMPLE_DATA)) == 1
     assert equipment_names_summary(SAMPLE_DATA) == "HyperV"
+    assert shutdown_protected_summary(SAMPLE_DATA) == "HyperV"
+    assert equipment_attribute_list(SAMPLE_DATA) == [
+        {
+            "name": "HyperV",
+            "type": "AGENT",
+            "address": "169.254.134.198",
+            "outlet": 1,
+            "bank": "CL",
+            "protected": True,
+        }
+    ]
+    assert shutdown_protected_attribute_list(SAMPLE_DATA) == equipment_attribute_list(
+        SAMPLE_DATA
+    )
+
+
+def test_equipment_entries_handles_missing_or_nested_trees() -> None:
+    assert equipment_entries({}) == []
+    assert equipment_entries({"equipment": "x"}) == []
+    assert equipment_entries({"equipment": {}}) == []
+    assert equipment_entries({"equipment": {"agent": {}}}) == []
+    nested = {
+        "equipment": {
+            "agent": {
+                "childEquipmentDatas": [
+                    {
+                        "id": 1,
+                        "type": "OUTLET",
+                        "name": "parent",
+                        "protectedSystem": False,
+                        "childEquipmentDatas": [
+                            {
+                                "id": 2,
+                                "type": "EMPTY",
+                                "name": "",
+                                "childEquipmentDatas": "ignore",
+                            },
+                            {
+                                "id": 3,
+                                "type": "REMOTE",
+                                "name": "child",
+                                "protectedSystem": True,
+                            },
+                        ],
+                    }
+                ]
+            }
+        }
+    }
+    named = named_equipment(nested)
+    assert [item["name"] for item in named] == ["parent", "child"]
+    assert len(shutdown_protected_equipment(nested)) == 1
+    assert equipment_names_summary(nested) == "parent, child"
+    assert shutdown_protected_summary(nested) == "child"
+    assert equipment_names_summary({"equipment": {"agent": {"childEquipmentDatas": []}}}) is None
+    assert shutdown_protected_summary({"equipment": {"agent": {"childEquipmentDatas": []}}}) is None
 
 
 def test_next_shutdown_picks_the_earliest_active_future() -> None:
@@ -94,6 +158,42 @@ def test_next_shutdown_picks_the_earliest_active_future() -> None:
     assert nxt is not None
     assert abs((nxt - soon).total_seconds()) < 2
     assert "Daily" in (schedules_summary(data) or "")
+
+
+def test_schedule_helpers_cover_restore_and_invalid_rows() -> None:
+    assert schedule_list({"schedules": "nope"}) == []
+    assert schedule_list({"schedules": [1, {"id": 1}]}) == [{"id": 1}]
+    assert schedule_type_name({"type": "daily"}) is None
+    assert schedule_type_name({"type": 9}) is None
+    assert schedules_summary({"schedules": []}) is None
+    now = datetime.now(tz=timezone.utc)
+    data = {
+        "schedules": [
+            {
+                "id": 1,
+                "type": 2,
+                "active": True,
+                "onActive": True,
+                "offTime": 0,
+                "onTime": int((now + timedelta(hours=3)).timestamp() * 1000),
+                "description": "",
+                "bankPresentName": "",
+            },
+            {
+                "id": 2,
+                "type": 0,
+                "active": True,
+                "onActive": False,
+                "offTime": "bad",
+                "onTime": int((now + timedelta(hours=1)).timestamp() * 1000),
+            },
+        ]
+    }
+    restore = next_restore_datetime(data)
+    assert restore is not None
+    assert abs((restore - (now + timedelta(hours=3))).total_seconds()) < 2
+    assert "Weekly" in (schedules_summary(data) or "")
+    assert next_shutdown_datetime(data) is None
 
 
 async def test_schedule_active_switch_is_created_and_writes(
@@ -200,3 +300,39 @@ def test_schedule_switch_placeholder_uses_row_at_init() -> None:
     assert switch._attr_translation_placeholders == {
         "schedule": "Daily: nightly",
     }
+
+
+async def test_schedule_switch_refresh_and_write_edges() -> None:
+    coordinator = MagicMock()
+    coordinator.data = None
+    coordinator.last_update_success = True
+    info = DeviceInfo(identifiers={(DOMAIN, "192.168.254.3")})
+    switch = ScheduleActiveSwitch(coordinator, "192.168.254.3", 7, info)
+    assert switch._placeholder_label(None) == "?"
+    assert switch.is_on is None
+
+    coordinator.data = {
+        "schedules": [{"id": 7, "type": 0, "active": False, "description": ""}]
+    }
+    assert switch._placeholder_label(switch._schedule()) == "Once #7"
+    switch._attr_translation_placeholders = {"schedule": "Once #7"}
+    switch._refresh_schedule_placeholder()
+    coordinator.data["schedules"][0]["description"] = "window"
+    switch._refresh_schedule_placeholder()
+    assert switch._attr_translation_placeholders["schedule"] == "Once: window"
+
+    async def _fail(_payload: dict[str, Any]) -> None:
+        raise PowerMasterError("denied")
+
+    async def _refresh() -> None:
+        return None
+
+    coordinator.client.async_update_schedule = _fail
+    coordinator.async_request_refresh = _refresh
+
+    with pytest.raises(HomeAssistantError, match="Could not update"):
+        await switch.async_turn_on()
+
+    coordinator.data = {"schedules": []}
+    with pytest.raises(HomeAssistantError, match="no longer exists"):
+        await switch.async_turn_off()

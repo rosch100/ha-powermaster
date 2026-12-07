@@ -84,25 +84,25 @@
         "name": "Next battery replacement"
       },
       "output_voltage_setpoint": {
-        "name": "Nominal output voltage (device)"
+        "name": "Nominal output voltage (UPS)"
       },
       "frequency_mode": {
-        "name": "Frequency mode (device)"
+        "name": "Frequency mode (UPS)"
       },
       "utility_voltage_upper": {
-        "name": "High transfer voltage (device)"
+        "name": "High transfer voltage (UPS)"
       },
       "utility_voltage_lower": {
-        "name": "Low transfer voltage (device)"
+        "name": "Low transfer voltage (UPS)"
       },
       "low_battery_threshold": {
-        "name": "Low battery threshold (device)"
+        "name": "Low battery threshold (UPS)"
       },
       "battery_test_period": {
-        "name": "Battery self test interval (device)"
+        "name": "Battery self test interval (UPS)"
       },
       "device_shutdown_time": {
-        "name": "Required shutdown time (device)"
+        "name": "Required shutdown time (UPS)"
       },
       "energy_total": {
         "name": "Total energy use"
@@ -126,25 +126,28 @@
         "name": "Calibration result"
       },
       "recommended_shutdown_time": {
-        "name": "Calculated shutdown time (target)"
+        "name": "Required shutdown time (target)"
       },
       "battery_reserve": {
         "name": "Estimated runtime until low battery"
       },
       "connected_equipment_count": {
-        "name": "Connected equipment"
+        "name": "Connected equipment count"
       },
       "shutdown_protected_count": {
-        "name": "Shutdown-protected equipment"
+        "name": "Shutdown-protected equipment count"
       },
       "connected_equipment_summary": {
         "name": "Connected equipment list"
       },
+      "shutdown_protected_summary": {
+        "name": "Shutdown-protected equipment list"
+      },
       "scheduled_shutdown_count": {
-        "name": "Scheduled shutdowns"
+        "name": "Scheduled shutdown count"
       },
       "active_scheduled_shutdown_count": {
-        "name": "Active scheduled shutdowns"
+        "name": "Active scheduled shutdown count"
       },
       "next_scheduled_shutdown": {
         "name": "Next scheduled shutdown"
@@ -180,7 +183,7 @@
     },
     "select": {
       "assumed_os_shutdown": {
-        "name": "Assumed OS shutdown time (setting)",
+        "name": "Assumed OS shutdown duration",
         "state": {
           "60": "1 min",
           "120": "2 min",
@@ -225,13 +228,13 @@
         "title": "Automatic shutdown settings",
         "data": {
           "safety_margin_seconds": "Safety margin (minutes)",
-          "assumed_os_shutdown_seconds": "Assumed OS shutdown time",
+          "assumed_os_shutdown_seconds": "Assumed OS shutdown duration",
           "turn_off_ups_after_os_shutdown": "Switch off the UPS after the OS shutdown",
           "command_file": "Command file"
         },
         "data_description": {
           "safety_margin_seconds": "Added to the assumed OS shutdown time. Default: 3 minutes.",
-          "assumed_os_shutdown_seconds": "Shutdown time of the operating system until a measured value exists. Default: 3 minutes.",
+          "assumed_os_shutdown_seconds": "How long the operating system needs to shut down (input). Together with the safety margin this becomes the required shutdown time (target) written to the UPS. Default: 3 minutes.",
           "turn_off_ups_after_os_shutdown": "Switch off the UPS after the OS shutdown. Same setting as on the PowerMaster+ page.",
           "command_file": "Command file that the command file test service runs. Default: default."
         }

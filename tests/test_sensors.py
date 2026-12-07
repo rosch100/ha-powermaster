@@ -19,8 +19,8 @@ from custom_components.powermaster.values import (
     calibrated_runtime_seconds,
     number_from_text,
 )
-from homeassistant.components.sensor import SensorDeviceClass
-from homeassistant.const import EntityCategory, UnitOfTime
+from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
+from homeassistant.const import EntityCategory, UnitOfMass, UnitOfTime
 from homeassistant.helpers.device_registry import DeviceInfo
 
 SAMPLE_STATUS: dict[str, Any] = {
@@ -185,6 +185,7 @@ EXPECTED: dict[str, Any] = {
     "connected_equipment_count": 1,
     "shutdown_protected_count": 1,
     "connected_equipment_summary": "HyperV",
+    "shutdown_protected_summary": "HyperV",
     "scheduled_shutdown_count": 0,
     "active_scheduled_shutdown_count": 0,
     "next_scheduled_shutdown": None,
@@ -305,8 +306,8 @@ ENABLED_BY_DEFAULT = {
     "device_shutdown_time",
     "connected_equipment_count",
     "shutdown_protected_count",
+    "shutdown_protected_summary",
     "scheduled_shutdown_count",
-    "active_scheduled_shutdown_count",
     "next_scheduled_shutdown",
 }
 
@@ -322,6 +323,10 @@ def test_energy_is_not_a_lifetime_counter() -> None:
     """The energy counter restarts with the communication window; no TOTAL state."""
     energy = next(s for s in SENSORS if s.key == "energy_total")
     assert energy.state_class is None
+    co2 = next(s for s in SENSORS if s.key == "co2_total")
+    assert co2.state_class is None
+    assert co2.native_unit_of_measurement is UnitOfMass.KILOGRAMS
+    assert co2.suggested_display_precision == 2
 
 
 def test_duration_sensors_suggest_readable_units() -> None:
@@ -343,14 +348,70 @@ def test_duration_sensors_suggest_readable_units() -> None:
     assert test_period.suggested_unit_of_measurement is UnitOfTime.DAYS
 
 
+def test_count_sensors_are_whole_numbers() -> None:
+    """Counts must stay integers in state and UI (no '1,0')."""
+    by_key = {sensor.key: sensor for sensor in SENSORS}
+    for key in (
+        "warning_count",
+        "connected_equipment_count",
+        "shutdown_protected_count",
+        "scheduled_shutdown_count",
+        "active_scheduled_shutdown_count",
+    ):
+        sensor = by_key[key]
+        assert sensor.suggested_display_precision == 0
+        assert sensor.state_class is SensorStateClass.MEASUREMENT
+        value = _entity(key, SAMPLE_DATA).native_value
+        assert value == int(value)
+        assert isinstance(value, int)
+
+
+def test_equipment_sensors_expose_protected_details() -> None:
+    """Counts and lists report which loads are protected (for dashboards / cross-match)."""
+    protected = _entity("shutdown_protected_count", SAMPLE_DATA)
+    assert protected.extra_state_attributes == {
+        "equipment": [
+            {
+                "name": "HyperV",
+                "type": "AGENT",
+                "address": "169.254.134.198",
+                "outlet": 1,
+                "bank": "CL",
+                "protected": True,
+            }
+        ]
+    }
+    summary = _entity("shutdown_protected_summary", SAMPLE_DATA)
+    assert summary.native_value == "HyperV"
+    assert summary.extra_state_attributes == protected.extra_state_attributes
+
+
 def test_diagnostic_sensors_are_marked() -> None:
     spec_keys = {"battery_replaced", "warning_count"}
     by_key = {sensor.key: sensor for sensor in SENSORS}
     for key in spec_keys:
         assert by_key[key].entity_category is EntityCategory.DIAGNOSTIC
     assert by_key["frequency_mode"].entity_category is EntityCategory.DIAGNOSTIC
-    assert by_key["recommended_shutdown_time"].entity_category is None
+    # Soll and UPS value of the same setting sit together under Diagnose.
+    assert by_key["recommended_shutdown_time"].entity_category is EntityCategory.DIAGNOSTIC
+    assert by_key["device_shutdown_time"].entity_category is EntityCategory.DIAGNOSTIC
+    assert by_key["battery_reserve"].entity_category is None
     assert by_key["input_voltage"].entity_category is None
+
+
+def test_shutdown_name_pair_is_soll_versus_ups() -> None:
+    """Assumed OS duration ≠ required shutdown time; Soll and UPS share one label stem."""
+    assert _entity_names("de")["recommended_shutdown_time"] == (
+        "Erforderliche Herunterfahrzeit (Soll)"
+    )
+    assert _entity_names("de")["device_shutdown_time"] == (
+        "Erforderliche Herunterfahrzeit (USV)"
+    )
+    select = json.loads(
+        (TRANSLATIONS / "de.json").read_text(encoding="utf-8")
+    )["entity"]["select"]["assumed_os_shutdown"]["name"]
+    assert select == "Angenommene OS-Herunterfahrdauer"
+    assert "Erforderliche" not in select
 
 
 @pytest.mark.parametrize(
