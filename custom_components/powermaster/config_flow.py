@@ -190,9 +190,7 @@ def _suggested_options(options: Any) -> dict[str, Any]:
     }
 
 
-def _safety_margin_seconds_from_form(
-    minutes: int, stored_seconds: int
-) -> int:
+def _safety_margin_seconds_from_form(minutes: int, stored_seconds: int) -> int:
     """Convert form minutes to stored seconds without silently shortening remainder.
 
     The options form edits whole minutes. A legacy store of 239 s suggests 3 min;

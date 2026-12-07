@@ -110,7 +110,9 @@ class ScheduleActiveSwitch(PowerMasterEntity, SwitchEntity):
     async def _async_set_active(self, active: bool) -> None:
         schedule = self._schedule()
         if schedule is None:
-            raise HomeAssistantError("Scheduled shutdown no longer exists on PowerMaster+")
+            raise HomeAssistantError(
+                "Scheduled shutdown no longer exists on PowerMaster+"
+            )
         payload = {**schedule, "active": active}
         try:
             await self.coordinator.client.async_update_schedule(payload)
