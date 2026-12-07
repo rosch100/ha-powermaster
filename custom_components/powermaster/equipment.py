@@ -40,13 +40,16 @@ def named_equipment(data: dict[str, Any]) -> list[dict[str, Any]]:
     return [
         item
         for item in equipment_entries(data)
-        if item.get("type") != EMPTY_TYPE and (item.get("name") or item.get("id", -1) > 0)
+        if item.get("type") != EMPTY_TYPE
+        and (item.get("name") or item.get("id", -1) > 0)
     ]
 
 
 def shutdown_protected_equipment(data: dict[str, Any]) -> list[dict[str, Any]]:
     """Loads marked as shutdown-protected (PowerMaster+ Remote / protected system)."""
-    return [item for item in named_equipment(data) if item.get("protectedSystem") is True]
+    return [
+        item for item in named_equipment(data) if item.get("protectedSystem") is True
+    ]
 
 
 def _unique_names(items: list[dict[str, Any]]) -> list[str]:
@@ -97,4 +100,6 @@ def equipment_attribute_list(data: dict[str, Any]) -> list[dict[str, Any]]:
 
 def shutdown_protected_attribute_list(data: dict[str, Any]) -> list[dict[str, Any]]:
     """Shutdown-protected loads as attribute-friendly dicts."""
-    return [equipment_public_fields(item) for item in shutdown_protected_equipment(data)]
+    return [
+        equipment_public_fields(item) for item in shutdown_protected_equipment(data)
+    ]

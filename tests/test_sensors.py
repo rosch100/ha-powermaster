@@ -393,7 +393,9 @@ def test_diagnostic_sensors_are_marked() -> None:
         assert by_key[key].entity_category is EntityCategory.DIAGNOSTIC
     assert by_key["frequency_mode"].entity_category is EntityCategory.DIAGNOSTIC
     # Soll and UPS value of the same setting sit together under Diagnose.
-    assert by_key["recommended_shutdown_time"].entity_category is EntityCategory.DIAGNOSTIC
+    assert (
+        by_key["recommended_shutdown_time"].entity_category is EntityCategory.DIAGNOSTIC
+    )
     assert by_key["device_shutdown_time"].entity_category is EntityCategory.DIAGNOSTIC
     assert by_key["battery_reserve"].entity_category is None
     assert by_key["input_voltage"].entity_category is None
@@ -407,9 +409,9 @@ def test_shutdown_name_pair_is_soll_versus_ups() -> None:
     assert _entity_names("de")["device_shutdown_time"] == (
         "Erforderliche Herunterfahrzeit (USV)"
     )
-    select = json.loads(
-        (TRANSLATIONS / "de.json").read_text(encoding="utf-8")
-    )["entity"]["select"]["assumed_os_shutdown"]["name"]
+    select = json.loads((TRANSLATIONS / "de.json").read_text(encoding="utf-8"))[
+        "entity"
+    ]["select"]["assumed_os_shutdown"]["name"]
     assert select == "Angenommene OS-Herunterfahrdauer"
     assert "Erforderliche" not in select
 

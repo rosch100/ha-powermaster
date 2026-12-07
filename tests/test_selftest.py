@@ -20,7 +20,9 @@ def test_battery_test_success_codes() -> None:
     assert battery_test_succeeded({"result": 6}) is True
     assert battery_test_succeeded({"result": 0, "diagnosticsTestResult": "PASSED"})
     assert battery_test_succeeded({"result": 5}) is False
-    assert battery_test_succeeded({"result": 0, "diagnosticsTestResult": "NONE"}) is False
+    assert (
+        battery_test_succeeded({"result": 0, "diagnosticsTestResult": "NONE"}) is False
+    )
 
 
 def test_snapshot_needs_a_successful_finished_test() -> None:

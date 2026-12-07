@@ -115,8 +115,16 @@ def test_equipment_entries_handles_missing_or_nested_trees() -> None:
     assert len(shutdown_protected_equipment(nested)) == 1
     assert equipment_names_summary(nested) == "parent, child"
     assert shutdown_protected_summary(nested) == "child"
-    assert equipment_names_summary({"equipment": {"agent": {"childEquipmentDatas": []}}}) is None
-    assert shutdown_protected_summary({"equipment": {"agent": {"childEquipmentDatas": []}}}) is None
+    assert (
+        equipment_names_summary({"equipment": {"agent": {"childEquipmentDatas": []}}})
+        is None
+    )
+    assert (
+        shutdown_protected_summary(
+            {"equipment": {"agent": {"childEquipmentDatas": []}}}
+        )
+        is None
+    )
 
 
 def test_next_shutdown_picks_the_earliest_active_future() -> None:

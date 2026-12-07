@@ -82,6 +82,8 @@ async def async_unload_entry(
         )
 
 
-async def async_remove_entry(hass: HomeAssistant, entry: PowerMasterConfigEntry) -> None:
+async def async_remove_entry(
+    hass: HomeAssistant, entry: PowerMasterConfigEntry
+) -> None:
     """Remove the self-test store when the config entry is deleted."""
     await selftest_store(hass, entry.entry_id).async_remove()
