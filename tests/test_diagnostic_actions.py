@@ -206,7 +206,119 @@ async def test_battery_test_service_records_runtime_after_success(
 
     assert started == ["start"]
     assert entry.runtime_data.data["selftest"]["runtime_seconds"] == 2160
+    assert entry.runtime_data.data["selftest"]["diagnostics_test_result"] == "PASSED"
     assert entry.runtime_data.data["recommendation"]["battery_reserve"] == 1944
+
+
+async def test_battery_test_service_raises_when_the_device_reports_failure(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    fake_api: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def _start(self: PowerMasterClient) -> None:
+        return None
+
+    async def _status(self: PowerMasterClient) -> dict[str, Any]:
+        return {
+            "date": "2026-12-07 14:00",
+            "result": 5,
+            "processing": False,
+            "diagnosticsTestResult": "FAILED",
+        }
+
+    async def _data(self: PowerMasterClient) -> dict[str, Any]:
+        data = copy.deepcopy(SAMPLE_DATA)
+        data["status"]["battery"]["stateText"] = "Normal"
+        data["battery_test"] = await _status(self)
+        return data
+
+    monkeypatch.setattr(PowerMasterClient, "async_start_battery_test", _start)
+    monkeypatch.setattr(PowerMasterClient, "async_get_battery_test", _status)
+    monkeypatch.setattr(PowerMasterClient, "get_data", _data)
+    entry = await _setup(hass)
+
+    with pytest.raises(HomeAssistantError, match="FAILED"):
+        await hass.services.async_call(
+            DOMAIN,
+            SERVICE_START_BATTERY_TEST,
+            {"entry_id": entry.entry_id},
+            blocking=True,
+        )
+    await hass.async_block_till_done()
+    assert entry.runtime_data.data["selftest"]["result"] == 5
+
+
+async def test_alarm_test_records_timestamp(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    fake_api: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def _ok(self: PowerMasterClient) -> None:
+        return None
+
+    monkeypatch.setattr(PowerMasterClient, "async_start_alarm_test", _ok)
+    entry = await _setup(hass)
+
+    await hass.services.async_call(
+        DOMAIN,
+        SERVICE_START_ALARM_TEST,
+        {"entry_id": entry.entry_id},
+        blocking=True,
+    )
+    await hass.async_block_till_done()
+    assert entry.runtime_data.data["diagnostic_actions"]["last_alarm_test"] is not None
+
+
+async def test_command_test_records_api_result(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    fake_api: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from custom_components.powermaster.const import SERVICE_RUN_COMMAND_TEST
+
+    async def _run(self: PowerMasterClient, command_file: str) -> str:
+        assert command_file
+        return "host-shutdown.cmd"
+
+    monkeypatch.setattr(PowerMasterClient, "async_run_command_test", _run)
+    entry = await _setup(hass)
+
+    await hass.services.async_call(
+        DOMAIN,
+        SERVICE_RUN_COMMAND_TEST,
+        {"entry_id": entry.entry_id},
+        blocking=True,
+    )
+    await hass.async_block_till_done()
+    actions = entry.runtime_data.data["diagnostic_actions"]
+    assert actions["last_command_test_result"] == "host-shutdown.cmd"
+    assert actions["last_command_test"] is not None
+
+
+async def test_failed_selftest_clears_prior_runtime_in_store() -> None:
+    """FAILED outcome must not keep a previous successful runtime for the UI."""
+    from custom_components.powermaster.selftest import outcome_from_readings
+
+    data = copy.deepcopy(SAMPLE_DATA)
+    data["battery_test"] = {
+        "date": "2026-12-07",
+        "result": 5,
+        "processing": False,
+        "diagnosticsTestResult": "FAILED",
+    }
+    outcome = outcome_from_readings(data)
+    assert outcome is not None
+    merged = {
+        "runtime_seconds": 1800,
+        "capacity_percent": 100.0,
+        "result": 4,
+        **outcome,
+    }
+    assert merged["runtime_seconds"] is None
+    assert merged["result"] == 5
 
 
 async def test_diagnostic_service_is_admin_only(

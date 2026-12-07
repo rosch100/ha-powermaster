@@ -45,8 +45,11 @@ Aktiv sind Live-Status, Energie, Batterie-Reserve sowie das Paar Herunterfahrzei
 | Batterie gewechselt am / Nächster Batteriewechsel | Text | Diagnose | deaktiviert |
 | CO2-Emissionen gesamt | kg | Diagnose | deaktiviert |
 | Letztes Ereignis / Anzahl Warnungen | Text / Anzahl | Diagnose | deaktiviert |
-| Kalibrierte Laufzeit | s (UI oft min) | Diagnose | deaktiviert |
-| Datum und Ergebnis der Kalibrierung | Text | Diagnose | deaktiviert |
+| Ergebnis / Datum / Restlaufzeit Batterie-Selbsttest | Text / Text / s | Diagnose | aktiv |
+| Kalibrierte Laufzeit | s (UI oft min) | Diagnose | aktiv |
+| Datum und Ergebnis der Kalibrierung | Text | Diagnose | aktiv |
+| Status Laufzeitschätzung | Text (`idle` / `running`) | Diagnose | aktiv |
+| Letzter Alarmtest / letzter Befehlsdatei-Test (+ Ergebnis) | Zeitstempel / Text | Diagnose | aktiv |
 | Anzahl angeschlossener / herunterfahr-geschützter Geräte | Anzahl (ganz) | Diagnose | aktiv |
 | Liste angeschlossener Geräte | Text | Diagnose | deaktiviert |
 | Liste herunterfahr-geschützter Geräte | Text | Diagnose | aktiv |
@@ -76,6 +79,7 @@ Begriffe der Statuswerte:
 - **Ausgangsstatus**: der Zustand des Ausgangs, an dem die angeschlossenen Geräte hängen.
 - **Batteriezustand**: der Zustand der Batterie, wie das Gerät ihn meldet. Ohne eingebaute Batterie steht dort „Not Present“.
 - **Kalibrierte Laufzeit**: die Laufzeit aus der letzten Kalibrierung. Sie ist eine Messung, keine Schätzung für den aktuellen Ladestand.
+- **Diagnose-Ergebnisse**: Nach **Batterietest**, **Alarmtest**, **Laufzeitschätzung** oder **Befehlsdatei-Test** zeigen die zugehörigen Diagnose-Sensoren das Ergebnis (ein fehlgeschlagener Batterietest erscheint als Fehler in der UI). Bereits deaktivierte Kalibrierungs-Sensoren bleiben in bestehenden Installationen deaktiviert, bis du sie in den Entitätseinstellungen aktivierst.
 
 Die Geräteseite zeigt die festen USV-Daten: Modell (`500R`), Nennleistung und Hardwareversion.
 

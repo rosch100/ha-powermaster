@@ -29,6 +29,12 @@ from .const import (
     options_with_defaults,
 )
 from .coordinator import PowerMasterCoordinator
+from .selftest import (
+    battery_test_failed,
+    battery_test_result_label,
+    battery_test_succeeded,
+    outcome_from_readings,
+)
 from .shutdown_settings import ShutdownValues
 
 ATTR_ENTRY_ID = "entry_id"
@@ -91,11 +97,15 @@ async def _async_apply_shutdown_settings(
 
 async def run_command_test(entry: ConfigEntry[PowerMasterCoordinator]) -> None:
     """Run the command script of the options once; shared by the service and the button."""
+    coordinator = entry.runtime_data
     command_file = options_with_defaults(entry.options)[CONF_COMMAND_FILE]
     try:
-        await entry.runtime_data.client.async_run_command_test(command_file)
+        result = await coordinator.client.async_run_command_test(command_file)
+        await coordinator.async_record_command_test(result)
     except PowerMasterError as err:
         raise HomeAssistantError(f"Command test failed: {err}") from err
+    finally:
+        await coordinator.async_request_refresh()
 
 
 async def _run_diagnostic(
@@ -113,7 +123,7 @@ async def _run_diagnostic(
 
 
 async def start_battery_test(entry: ConfigEntry[PowerMasterCoordinator]) -> None:
-    """Start the battery self-test, wait until it finishes, and record the runtime."""
+    """Start the battery self-test, wait until it finishes, and record the outcome."""
     coordinator = entry.runtime_data
     try:
         await coordinator.client.async_start_battery_test()
@@ -128,7 +138,23 @@ async def start_battery_test(entry: ConfigEntry[PowerMasterCoordinator]) -> None
                 "PowerMaster+ finishes the test"
             )
         readings = await coordinator.client.get_data()
+        readings["battery_test"] = status
         await coordinator.async_record_selftest_from_data(readings)
+        # Only toast on an explicit finished failure / finished non-success — not on
+        # an idle NONE payload if processing cleared without a result yet.
+        if battery_test_failed(status) or (
+            not battery_test_succeeded(status)
+            and outcome_from_readings(readings) is not None
+        ):
+            label = battery_test_result_label(
+                {
+                    "result": status.get("result"),
+                    "diagnostics_test_result": status.get("diagnosticsTestResult"),
+                }
+            )
+            raise HomeAssistantError(
+                f"Battery test finished with result: {label or status.get('result')}"
+            )
     except PowerMasterError as err:
         raise HomeAssistantError(f"Battery test failed: {err}") from err
     finally:
@@ -137,11 +163,13 @@ async def start_battery_test(entry: ConfigEntry[PowerMasterCoordinator]) -> None
 
 async def start_alarm_test(entry: ConfigEntry[PowerMasterCoordinator]) -> None:
     """Start the alarm/buzzer test; shared by the service and the button."""
-    await _run_diagnostic(
-        entry,
-        entry.runtime_data.client.async_start_alarm_test,
-        "Alarm test failed",
-    )
+    coordinator = entry.runtime_data
+
+    async def _start() -> None:
+        await coordinator.client.async_start_alarm_test()
+        await coordinator.async_record_alarm_test()
+
+    await _run_diagnostic(entry, _start, "Alarm test failed")
 
 
 async def start_runtime_estimation(entry: ConfigEntry[PowerMasterCoordinator]) -> None:

@@ -1,8 +1,9 @@
-"""Battery self-test snapshot: remaining runtime after a successful test.
+"""Battery self-test snapshot: result, date, and remaining runtime after a test.
 
 PowerMaster+ does not return a runtime in the battery-test payload. After a
 successful test the UPS remaining runtime (and capacity) are stored and used by
 the shutdown recommendation when no full runtime calibration exists yet.
+Failed tests still update the result/date so the UI can show the outcome.
 """
 
 from __future__ import annotations
@@ -26,6 +27,16 @@ BATTERY_TEST_FINISH: Final = 6
 
 _SUCCESS_RESULTS: Final = frozenset({BATTERY_TEST_PASSED, BATTERY_TEST_FINISH})
 _SUCCESS_LABELS: Final = frozenset({"PASSED", "FINISH", "OK", "SUCCESS"})
+_FINISHED_RESULTS: Final = frozenset(
+    {BATTERY_TEST_PASSED, BATTERY_TEST_FAILED, BATTERY_TEST_FINISH}
+)
+_RESULT_LABELS: Final = {
+    BATTERY_TEST_NONE: "NONE",
+    BATTERY_TEST_PROCESSING: "PROCESSING",
+    BATTERY_TEST_PASSED: "PASSED",
+    BATTERY_TEST_FAILED: "FAILED",
+    BATTERY_TEST_FINISH: "FINISH",
+}
 
 
 def selftest_store(hass: HomeAssistant, entry_id: str) -> Store[dict[str, Any]]:
@@ -34,13 +45,14 @@ def selftest_store(hass: HomeAssistant, entry_id: str) -> Store[dict[str, Any]]:
 
 
 def empty_selftest_state() -> dict[str, Any]:
-    """Initial store content before the first successful self-test."""
+    """Initial store content before the first finished self-test."""
     return {
         "source_date": None,
         "last_test": None,
         "runtime_seconds": None,
         "capacity_percent": None,
         "result": None,
+        "diagnostics_test_result": None,
     }
 
 
@@ -52,30 +64,82 @@ def battery_test_succeeded(battery_test: dict[str, Any]) -> bool:
     return isinstance(label, str) and label.upper() in _SUCCESS_LABELS
 
 
-def snapshot_from_readings(data: dict[str, Any]) -> dict[str, Any] | None:
-    """Build a store record from current readings after a successful battery test.
+def battery_test_failed(battery_test: dict[str, Any]) -> bool:
+    """True when PowerMaster+ reports a finished failed battery self-test."""
+    if battery_test.get("processing"):
+        return False
+    if battery_test.get("result") == BATTERY_TEST_FAILED:
+        return True
+    label = battery_test.get("diagnosticsTestResult")
+    return isinstance(label, str) and label.upper() == "FAILED"
 
-    Returns None when the test is not a success or remaining runtime is missing.
+
+def battery_test_result_label(state: dict[str, Any]) -> str | None:
+    """Human-readable last self-test result for sensors."""
+    label = state.get("diagnostics_test_result")
+    if isinstance(label, str) and label.strip() and label.upper() != "NONE":
+        return label
+    result = state.get("result")
+    if result in _RESULT_LABELS:
+        mapped = _RESULT_LABELS[result]
+        return mapped if mapped != "NONE" else None
+    return None
+
+
+def outcome_from_readings(data: dict[str, Any]) -> dict[str, Any] | None:
+    """Build a store update from a finished battery test (success or failure).
+
+    Returns None while the test is still running or when no finished result exists.
+    Runtime/capacity are included only for successful tests.
     """
     battery_test = data["battery_test"]
     if battery_test.get("processing"):
         return None
-    if not battery_test_succeeded(battery_test):
+    result = battery_test.get("result")
+    label = battery_test.get("diagnosticsTestResult")
+    finished = result in _FINISHED_RESULTS or (
+        isinstance(label, str)
+        and label.upper() in _SUCCESS_LABELS.union({"FAILED"})
+    )
+    if not finished:
         return None
+
+    outcome: dict[str, Any] = {
+        "source_date": battery_test.get("date"),
+        "last_test": battery_test.get("date"),
+        "result": result,
+        "diagnostics_test_result": label,
+    }
+    if not battery_test_succeeded(battery_test):
+        # Clear prior success runtime so sensors/recommendation never mix FAILED + old runtime.
+        outcome["runtime_seconds"] = None
+        outcome["capacity_percent"] = None
+        return outcome
+
     runtime = data["status"]["battery"].get("remainingRunTimeInSecs")
     if not isinstance(runtime, int):
         runtime_number = number_from_text(runtime)
         if runtime_number is None:
-            return None
+            # Success without a readable runtime: still record the result/date.
+            return outcome
         runtime = int(runtime_number)
     capacity = number_from_text(data["status"]["battery"].get("capacity"))
-    return {
-        "source_date": battery_test.get("date"),
-        "last_test": battery_test.get("date"),
-        "runtime_seconds": runtime,
-        "capacity_percent": capacity,
-        "result": battery_test.get("result"),
-    }
+    outcome["runtime_seconds"] = runtime
+    outcome["capacity_percent"] = capacity
+    return outcome
+
+
+def snapshot_from_readings(data: dict[str, Any]) -> dict[str, Any] | None:
+    """Build a store record after a successful battery test with runtime.
+
+    Kept for callers that need the recommendation snapshot only.
+    """
+    outcome = outcome_from_readings(data)
+    if outcome is None or "runtime_seconds" not in outcome:
+        return None
+    if not battery_test_succeeded(data["battery_test"]):
+        return None
+    return outcome
 
 
 def selftest_for_recommendation(state: dict[str, Any]) -> dict[str, Any] | None:
@@ -89,4 +153,5 @@ def selftest_for_recommendation(state: dict[str, Any]) -> dict[str, Any] | None:
         "source_date": state.get("source_date"),
         "last_test": state.get("last_test"),
         "result": state.get("result"),
+        "diagnostics_test_result": state.get("diagnostics_test_result"),
     }
