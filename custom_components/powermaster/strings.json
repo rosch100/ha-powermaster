@@ -116,6 +116,15 @@
       "warning_count": {
         "name": "Warning count"
       },
+      "battery_selftest_result": {
+        "name": "Battery self-test result"
+      },
+      "battery_selftest_date": {
+        "name": "Battery self-test date"
+      },
+      "battery_selftest_runtime": {
+        "name": "Runtime after battery self-test"
+      },
       "runtime_estimate": {
         "name": "Calibrated runtime"
       },
@@ -124,6 +133,18 @@
       },
       "runtime_calibration_result": {
         "name": "Calibration result"
+      },
+      "runtime_calibration_running": {
+        "name": "Runtime estimation status"
+      },
+      "last_alarm_test": {
+        "name": "Last alarm test"
+      },
+      "last_command_test": {
+        "name": "Last command file test"
+      },
+      "last_command_test_result": {
+        "name": "Last command file test result"
       },
       "recommended_shutdown_time": {
         "name": "Required shutdown time (target)"

@@ -18,6 +18,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from .client import PowerMasterClient, base_url
 from .const import DOMAIN
 from .coordinator import PowerMasterCoordinator
+from .diagnostic_actions import diagnostic_actions_store
 from .selftest import selftest_store
 from .services import async_register_services
 
@@ -85,5 +86,6 @@ async def async_unload_entry(
 async def async_remove_entry(
     hass: HomeAssistant, entry: PowerMasterConfigEntry
 ) -> None:
-    """Remove the self-test store when the config entry is deleted."""
+    """Remove persisted diagnostic stores when the config entry is deleted."""
     await selftest_store(hass, entry.entry_id).async_remove()
+    await diagnostic_actions_store(hass, entry.entry_id).async_remove()

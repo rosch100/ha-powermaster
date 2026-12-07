@@ -14,11 +14,15 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 
 from .client import PowerMasterAuthError, PowerMasterClient, PowerMasterError
 from .const import CONF_TURN_OFF_UPS, DOMAIN, SCAN_INTERVAL, options_with_defaults
+from .diagnostic_actions import (
+    alarm_test_recorded_at,
+    diagnostic_actions_store,
+    empty_diagnostic_actions_state,
+)
 from .selftest import (
     empty_selftest_state,
-    selftest_for_recommendation,
+    outcome_from_readings,
     selftest_store,
-    snapshot_from_readings,
 )
 from .shutdown_calibration import ProblemLog, RetryBackoff
 from .shutdown_recommendation import Recommendation, recommendation
@@ -48,6 +52,8 @@ class PowerMasterCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._problems = ProblemLog(_LOGGER)
         self._selftest_store = selftest_store(hass, entry.entry_id)
         self._selftest_state: dict[str, Any] | None = None
+        self._actions_store = diagnostic_actions_store(hass, entry.entry_id)
+        self._actions_state: dict[str, Any] | None = None
 
     async def _async_load_selftest_state(self) -> dict[str, Any]:
         if self._selftest_state is None:
@@ -57,32 +63,66 @@ class PowerMasterCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
         return self._selftest_state
 
+    async def _async_load_actions_state(self) -> dict[str, Any]:
+        if self._actions_state is None:
+            stored = await self._actions_store.async_load()
+            self._actions_state = (
+                stored
+                if isinstance(stored, dict)
+                else empty_diagnostic_actions_state()
+            )
+        return self._actions_state
+
     async def async_record_selftest_from_data(self, data: dict[str, Any]) -> bool:
-        """Persist a self-test runtime snapshot when the readings show a new success.
+        """Persist a finished self-test outcome (success or failure).
 
         Returns True when the store was updated.
         """
-        snapshot = snapshot_from_readings(data)
-        if snapshot is None:
+        outcome = outcome_from_readings(data)
+        if outcome is None:
             return False
         state = await self._async_load_selftest_state()
-        source_date = snapshot.get("source_date")
-        if source_date is not None and source_date == state.get("source_date"):
-            return False
+        # Same finished outcome (including date=None) must not rewrite the store every poll.
         if (
-            source_date is None
-            and snapshot["runtime_seconds"] == state.get("runtime_seconds")
-            and snapshot.get("capacity_percent") == state.get("capacity_percent")
+            outcome.get("source_date") == state.get("source_date")
+            and outcome.get("result") == state.get("result")
+            and outcome.get("diagnostics_test_result")
+            == state.get("diagnostics_test_result")
+            and outcome.get("runtime_seconds", state.get("runtime_seconds"))
+            == state.get("runtime_seconds")
+            and outcome.get("capacity_percent", state.get("capacity_percent"))
+            == state.get("capacity_percent")
         ):
             return False
-        state.update(snapshot)
-        await self._selftest_store.async_save(state)
-        _LOGGER.info(
-            "PowerMaster+ battery self-test runtime recorded: %s s at %s %%",
-            snapshot["runtime_seconds"],
-            snapshot.get("capacity_percent"),
-        )
+        # Failure outcomes clear runtime/capacity; success overwrites them.
+        merged = {**state, **outcome}
+        self._selftest_state = merged
+        await self._selftest_store.async_save(merged)
+        if "runtime_seconds" in outcome:
+            _LOGGER.info(
+                "PowerMaster+ battery self-test runtime recorded: %s s at %s %%",
+                outcome["runtime_seconds"],
+                outcome.get("capacity_percent"),
+            )
+        else:
+            _LOGGER.info(
+                "PowerMaster+ battery self-test result recorded: %s",
+                outcome.get("diagnostics_test_result") or outcome.get("result"),
+            )
         return True
+
+    async def async_record_alarm_test(self) -> None:
+        """Remember that an alarm test was started successfully."""
+        state = await self._async_load_actions_state()
+        state["last_alarm_test"] = alarm_test_recorded_at()
+        await self._actions_store.async_save(state)
+
+    async def async_record_command_test(self, result: str) -> None:
+        """Remember the command-file test API result."""
+        state = await self._async_load_actions_state()
+        state["last_command_test"] = alarm_test_recorded_at()
+        state["last_command_test_result"] = result
+        await self._actions_store.async_save(state)
 
     async def _async_update_data(self) -> dict[str, Any]:
         try:
@@ -97,10 +137,8 @@ class PowerMasterCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             ) from err
 
         await self.async_record_selftest_from_data(data)
-        state = await self._async_load_selftest_state()
-        selftest = selftest_for_recommendation(state)
-        if selftest is not None:
-            data["selftest"] = selftest
+        data["selftest"] = await self._async_load_selftest_state()
+        data["diagnostic_actions"] = await self._async_load_actions_state()
 
         try:
             result = recommendation(

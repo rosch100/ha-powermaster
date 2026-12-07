@@ -116,6 +116,15 @@
       "warning_count": {
         "name": "Anzahl Warnungen"
       },
+      "battery_selftest_result": {
+        "name": "Ergebnis Batterie-Selbsttest"
+      },
+      "battery_selftest_date": {
+        "name": "Datum Batterie-Selbsttest"
+      },
+      "battery_selftest_runtime": {
+        "name": "Restlaufzeit nach Batterie-Selbsttest"
+      },
       "runtime_estimate": {
         "name": "Kalibrierte Laufzeit"
       },
@@ -124,6 +133,18 @@
       },
       "runtime_calibration_result": {
         "name": "Ergebnis der Kalibrierung"
+      },
+      "runtime_calibration_running": {
+        "name": "Status Laufzeitschätzung"
+      },
+      "last_alarm_test": {
+        "name": "Letzter Alarmtest"
+      },
+      "last_command_test": {
+        "name": "Letzter Befehlsdatei-Test"
+      },
+      "last_command_test_result": {
+        "name": "Ergebnis letzter Befehlsdatei-Test"
       },
       "recommended_shutdown_time": {
         "name": "Erforderliche Herunterfahrzeit (Soll)"

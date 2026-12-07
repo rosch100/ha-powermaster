@@ -27,6 +27,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.util import dt as dt_util
 
 from . import PowerMasterConfigEntry
 from .coordinator import PowerMasterCoordinator
@@ -47,6 +48,7 @@ from .schedules import (
     schedule_list,
     schedules_summary,
 )
+from .selftest import battery_test_result_label
 from .values import calibrated_runtime_seconds, number_from_text
 
 # Entities only read the coordinator's data, so there is no parallel update limit.
@@ -357,6 +359,45 @@ _OTHER_SENSORS: tuple[PMSensorDescription, ...] = (
     ),
 )
 
+def _selftest_dict(data: dict[str, Any]) -> dict[str, Any]:
+    selftest = data.get("selftest")
+    return selftest if isinstance(selftest, dict) else {}
+
+
+def _actions_dict(data: dict[str, Any]) -> dict[str, Any]:
+    actions = data.get("diagnostic_actions")
+    return actions if isinstance(actions, dict) else {}
+
+
+_SELFTEST_SENSORS: tuple[PMSensorDescription, ...] = (
+    PMSensorDescription(
+        key="battery_selftest_result",
+        translation_key="battery_selftest_result",
+        value_fn=lambda d: battery_test_result_label(_selftest_dict(d)),
+        numeric=False,
+        requires_battery=True,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=True,
+    ),
+    PMSensorDescription(
+        key="battery_selftest_date",
+        translation_key="battery_selftest_date",
+        value_fn=lambda d: text_or_none(_selftest_dict(d).get("last_test")),
+        numeric=False,
+        requires_battery=True,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=True,
+    ),
+    _duration_sensor(
+        key="battery_selftest_runtime",
+        translation_key="battery_selftest_runtime",
+        value_fn=lambda d: _selftest_dict(d).get("runtime_seconds"),
+        requires_battery=True,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=True,
+    ),
+)
+
 _CALIBRATION_SENSORS: tuple[PMSensorDescription, ...] = (
     _duration_sensor(
         key="runtime_estimate",
@@ -364,7 +405,7 @@ _CALIBRATION_SENSORS: tuple[PMSensorDescription, ...] = (
         value_fn=lambda d: calibrated_runtime_seconds(d["calibration"]),
         requires_battery=True,
         entity_category=EntityCategory.DIAGNOSTIC,
-        entity_registry_enabled_default=False,
+        entity_registry_enabled_default=True,
     ),
     PMSensorDescription(
         key="runtime_calibration_date",
@@ -373,7 +414,7 @@ _CALIBRATION_SENSORS: tuple[PMSensorDescription, ...] = (
         numeric=False,
         requires_battery=True,
         entity_category=EntityCategory.DIAGNOSTIC,
-        entity_registry_enabled_default=False,
+        entity_registry_enabled_default=True,
     ),
     PMSensorDescription(
         key="runtime_calibration_result",
@@ -382,7 +423,56 @@ _CALIBRATION_SENSORS: tuple[PMSensorDescription, ...] = (
         numeric=False,
         requires_battery=True,
         entity_category=EntityCategory.DIAGNOSTIC,
-        entity_registry_enabled_default=False,
+        entity_registry_enabled_default=True,
+    ),
+    PMSensorDescription(
+        key="runtime_calibration_running",
+        translation_key="runtime_calibration_running",
+        value_fn=lambda d: (
+            "running" if d["calibration"].get("processing") else "idle"
+        ),
+        numeric=False,
+        requires_battery=True,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=True,
+    ),
+)
+
+def _actions_timestamp(data: dict[str, Any], key: str) -> Any:
+    value = _actions_dict(data).get(key)
+    if not isinstance(value, str) or not value:
+        return None
+    return dt_util.parse_datetime(value)
+
+
+_DIAGNOSTIC_ACTION_SENSORS: tuple[PMSensorDescription, ...] = (
+    PMSensorDescription(
+        key="last_alarm_test",
+        translation_key="last_alarm_test",
+        value_fn=lambda d: _actions_timestamp(d, "last_alarm_test"),
+        numeric=False,
+        device_class=SensorDeviceClass.TIMESTAMP,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=True,
+    ),
+    PMSensorDescription(
+        key="last_command_test",
+        translation_key="last_command_test",
+        value_fn=lambda d: _actions_timestamp(d, "last_command_test"),
+        numeric=False,
+        device_class=SensorDeviceClass.TIMESTAMP,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=True,
+    ),
+    PMSensorDescription(
+        key="last_command_test_result",
+        translation_key="last_command_test_result",
+        value_fn=lambda d: text_or_none(
+            _actions_dict(d).get("last_command_test_result")
+        ),
+        numeric=False,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=True,
     ),
 )
 
@@ -493,14 +583,16 @@ _SCHEDULE_SENSORS: tuple[PMSensorDescription, ...] = (
 )
 
 # Primary → shutdown calc/compare → energy → device settings → life-cycle →
-# calibration → connected loads → schedules (HA groups further by entity_category).
+# self-test / calibration / other diagnostics → connected loads → schedules.
 SENSORS: tuple[PMSensorDescription, ...] = (
     *_STATUS_SENSORS,
     *_SHUTDOWN_SENSORS,
     *_OTHER_SENSORS,
     *_CONFIG_SENSORS,
     *_SPEC_SENSORS,
+    *_SELFTEST_SENSORS,
     *_CALIBRATION_SENSORS,
+    *_DIAGNOSTIC_ACTION_SENSORS,
     *_EQUIPMENT_SENSORS,
     *_SCHEDULE_SENSORS,
 )

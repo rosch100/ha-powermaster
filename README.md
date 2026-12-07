@@ -46,8 +46,11 @@ Enabled by default: live UPS status, energy, battery reserve, and the shutdown S
 | Battery replaced on / Next battery replacement | text | Diagnostic | disabled |
 | Total CO2 emissions | kg | Diagnostic | disabled |
 | Last event / Warning count | text / count | Diagnostic | disabled |
-| Calibrated runtime | s (UI often min) | Diagnostic | disabled |
-| Calibration date and result | text | Diagnostic | disabled |
+| Battery self-test result / date / runtime after test | text / text / s | Diagnostic | enabled |
+| Calibrated runtime | s (UI often min) | Diagnostic | enabled |
+| Calibration date and result | text | Diagnostic | enabled |
+| Runtime estimation status | text (`idle` / `running`) | Diagnostic | enabled |
+| Last alarm test / last command file test (+ result) | timestamp / text | Diagnostic | enabled |
 | Connected / shutdown-protected equipment count | count (integer) | Diagnostic | enabled |
 | Connected equipment list | text | Diagnostic | disabled |
 | Shutdown-protected equipment list | text | Diagnostic | enabled |
@@ -77,6 +80,7 @@ Terms of the status values:
 - **Output status**: the state of the output that the connected devices use.
 - **Battery condition**: the battery state as the device reports it. Without an installed battery the device reports "Not Present".
 - **Calibrated runtime**: the runtime from the last calibration. It is a measurement, not an estimate for the current charge level.
+- **Diagnostic results**: after **Start battery test**, **Start alarm test**, **Start/Stop runtime estimation**, or **Run command file test**, the matching diagnostic sensors show the outcome (and a failed battery test raises an error in the UI). Existing installs keep previously disabled calibration sensors disabled until you enable them in the entity settings.
 
 The device page shows the static UPS data: model (`500R`), rated power, and hardware version.
 
