@@ -84,25 +84,25 @@
         "name": "Nächster Batteriewechsel"
       },
       "output_voltage_setpoint": {
-        "name": "Nominale Ausgangsspannung (Gerät)"
+        "name": "Nominale Ausgangsspannung (USV)"
       },
       "frequency_mode": {
-        "name": "Frequenzmodus (Gerät)"
+        "name": "Frequenzmodus (USV)"
       },
       "utility_voltage_upper": {
-        "name": "Obere Umschaltschwelle (Gerät)"
+        "name": "Obere Umschaltschwelle (USV)"
       },
       "utility_voltage_lower": {
-        "name": "Untere Umschaltschwelle (Gerät)"
+        "name": "Untere Umschaltschwelle (USV)"
       },
       "low_battery_threshold": {
-        "name": "Schwelle schwache Batterie (Gerät)"
+        "name": "Schwelle schwache Batterie (USV)"
       },
       "battery_test_period": {
-        "name": "Intervall des Batterie-Selbsttests (Gerät)"
+        "name": "Intervall des Batterie-Selbsttests (USV)"
       },
       "device_shutdown_time": {
-        "name": "Erforderliche Herunterfahrzeit (Gerät)"
+        "name": "Erforderliche Herunterfahrzeit (USV)"
       },
       "energy_total": {
         "name": "Energieverbrauch gesamt"
@@ -126,25 +126,28 @@
         "name": "Ergebnis der Kalibrierung"
       },
       "recommended_shutdown_time": {
-        "name": "Berechnete Herunterfahrzeit (Soll)"
+        "name": "Erforderliche Herunterfahrzeit (Soll)"
       },
       "battery_reserve": {
         "name": "Geschätzte Restlaufzeit bis schwache Batterie"
       },
       "connected_equipment_count": {
-        "name": "Angeschlossene Geräte"
+        "name": "Anzahl angeschlossener Geräte"
       },
       "shutdown_protected_count": {
-        "name": "Herunterfahr-geschützte Geräte"
+        "name": "Anzahl herunterfahr-geschützter Geräte"
       },
       "connected_equipment_summary": {
         "name": "Liste angeschlossener Geräte"
       },
+      "shutdown_protected_summary": {
+        "name": "Liste herunterfahr-geschützter Geräte"
+      },
       "scheduled_shutdown_count": {
-        "name": "Geplante Herunterfahrvorgänge"
+        "name": "Anzahl geplanter Herunterfahrvorgänge"
       },
       "active_scheduled_shutdown_count": {
-        "name": "Aktive geplante Herunterfahrvorgänge"
+        "name": "Anzahl aktiver geplanter Herunterfahrvorgänge"
       },
       "next_scheduled_shutdown": {
         "name": "Nächstes geplantes Herunterfahren"
@@ -180,7 +183,7 @@
     },
     "select": {
       "assumed_os_shutdown": {
-        "name": "Angenommene Herunterfahrzeit des Betriebssystems (Einstellung)",
+        "name": "Angenommene OS-Herunterfahrdauer",
         "state": {
           "60": "1 min",
           "120": "2 min",
@@ -225,13 +228,13 @@
         "title": "Automatische Herunterfahr-Einstellungen",
         "data": {
           "safety_margin_seconds": "Sicherheitszuschlag (Minuten)",
-          "assumed_os_shutdown_seconds": "Angenommene Zeit für das Herunterfahren des Betriebssystems",
+          "assumed_os_shutdown_seconds": "Angenommene OS-Herunterfahrdauer",
           "turn_off_ups_after_os_shutdown": "USV nach dem Herunterfahren des Betriebssystems abschalten",
           "command_file": "Befehlsdatei"
         },
         "data_description": {
           "safety_margin_seconds": "Wird zur angenommenen Herunterfahrzeit addiert. Standard: 3 Minuten.",
-          "assumed_os_shutdown_seconds": "Dauer des Herunterfahrens des Betriebssystems, solange noch kein Messwert vorliegt. Standard: 3 Minuten.",
+          "assumed_os_shutdown_seconds": "Wie lange das Betriebssystem zum Herunterfahren braucht (Eingabe). Zusammen mit dem Sicherheitszuschlag ergibt das die erforderliche Herunterfahrzeit (Soll) für die USV. Standard: 3 Minuten.",
           "turn_off_ups_after_os_shutdown": "USV nach dem Herunterfahren des Betriebssystems abschalten. Entspricht der Einstellung auf der PowerMaster+-Seite.",
           "command_file": "Befehlsdatei, die der Dienst für den Befehlsdatei-Test ausführt. Standard: default."
         }

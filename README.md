@@ -1,6 +1,6 @@
 # PowerMaster+ for Home Assistant
 
-Sensors for PowerWalker UPS devices managed by **PowerMaster+ Local**, plus an optional automatic configuration of the shutdown time.
+Sensors, diagnostic actions and optional automatic shutdown configuration for PowerWalker UPS devices managed by **PowerMaster+ Local**.
 The integration logs in to the local PowerMaster+ web service the same way the
 web UI does and reads the UPS status every 60 seconds.
 
@@ -10,7 +10,15 @@ web UI does and reads the UPS status every 60 seconds.
 
 Names follow the Home Assistant NUT integration where a value has an equivalent there. Entity IDs are built from the device name and the English sensor name, for example `sensor.powermaster_500r_input_status_mains`.
 
-Enabled by default: the state of the UPS, the mains and the battery, the remaining runtime, the output load, the energy use and the calculated shutdown values. Frequencies and the output voltage are disabled. Values marked "(device)" are in the diagnostic category, because Home Assistant does not allow sensors in the configuration category.
+Enabled by default: live UPS status, energy, battery reserve, and the shutdown Soll/UPS pair. Frequencies and output voltage are disabled. Device settings and diagnostics use the diagnostic category (Home Assistant does not allow sensors in Configuration).
+
+**Shutdown times (not the same thing):**
+
+| Role | Entity | Category |
+|---|---|---|
+| Input (how long the OS needs) | Assumed OS shutdown duration + Safety margin | Configuration |
+| Target written to the UPS | Required shutdown time (target) | Diagnostic |
+| Value stored on the UPS | Required shutdown time (UPS) | Diagnostic |
 
 | Sensor | Unit | Category | Default |
 |---|---|---|---|
@@ -20,31 +28,47 @@ Enabled by default: the state of the UPS, the mains and the battery, the remaini
 | Output load | % | – | enabled |
 | Output status | text | – | enabled |
 | Battery charge | % | – | enabled |
-| Remaining battery runtime | s | – | enabled |
+| Remaining battery runtime | s (UI often min) | – | enabled |
 | Battery condition | text | – | enabled |
+| Estimated runtime until low battery | s (UI often min) | – | enabled |
 | Total energy use | kWh | – | enabled |
-| Calculated shutdown time (target) | s | – | enabled |
-| Estimated runtime until low battery | s | – | enabled |
 | Input frequency | Hz | – | disabled |
 | Output voltage | V | – | disabled |
 | Output frequency | Hz | – | disabled |
 | Battery voltage | V | – | disabled |
-| Required shutdown time (device) | s | Diagnostic | enabled |
-| Low battery threshold (device) | % | Diagnostic | enabled |
-| High / low transfer voltage (device) | V | Diagnostic | disabled |
-| Nominal output voltage (device) | V | Diagnostic | disabled |
-| Frequency mode (device) | text | Diagnostic | disabled |
-| Battery self test interval (device) | s | Diagnostic | disabled |
+| Required shutdown time (target) | s (UI often min) | Diagnostic | enabled |
+| Required shutdown time (UPS) | s (UI often min) | Diagnostic | enabled |
+| Low battery threshold (UPS) | % | Diagnostic | enabled |
+| High / low transfer voltage (UPS) | V | Diagnostic | disabled |
+| Nominal output voltage (UPS) | V | Diagnostic | disabled |
+| Frequency mode (UPS) | text | Diagnostic | disabled |
+| Battery self test interval (UPS) | s (UI often days) | Diagnostic | disabled |
 | Battery replaced on / Next battery replacement | text | Diagnostic | disabled |
 | Total CO2 emissions | kg | Diagnostic | disabled |
 | Last event / Warning count | text / count | Diagnostic | disabled |
-| Calibrated runtime | s | Diagnostic | disabled |
+| Calibrated runtime | s (UI often min) | Diagnostic | disabled |
 | Calibration date and result | text | Diagnostic | disabled |
-| Connected equipment / shutdown-protected | count | Diagnostic | enabled |
+| Connected / shutdown-protected equipment count | count (integer) | Diagnostic | enabled |
 | Connected equipment list | text | Diagnostic | disabled |
-| Scheduled / active scheduled shutdowns | count | Diagnostic | enabled |
+| Shutdown-protected equipment list | text | Diagnostic | enabled |
+| Scheduled shutdown count | count (integer) | Diagnostic | enabled |
+| Active scheduled shutdown count | count (integer) | Diagnostic | disabled |
 | Next scheduled shutdown | timestamp | Diagnostic | enabled |
 | Next scheduled power restore / schedule list | timestamp / text | Diagnostic | disabled |
+
+Other entities (not in the sensor table):
+
+| Entity | Category | Default |
+|---|---|---|
+| Buttons: Start battery test, Start alarm test, Start / Stop runtime estimation | Diagnostic | enabled |
+| Button: Run command file test | Configuration | enabled |
+| Switch: Switch off the UPS after the OS shutdown | Configuration | enabled |
+| Switch: Scheduled shutdown active (…) (one per schedule) | Configuration | enabled |
+| Number: Safety margin | Configuration | enabled |
+| Select: Assumed OS shutdown duration | Configuration | enabled |
+| Text: Command file | Configuration | enabled |
+
+Duration sensors keep their native unit in seconds (or days for the self-test interval). Home Assistant may show them in minutes or days via `suggested_unit_of_measurement`.
 
 Terms of the status values:
 
@@ -56,7 +80,7 @@ Terms of the status values:
 
 The device page shows the static UPS data: model (`500R`), rated power, and hardware version.
 
-Not included: changing UPS settings except the two shutdown settings (see below). The integration only reads the other settings.
+Writable on the UPS from Home Assistant: the two automatic shutdown settings, each schedule’s `active` flag, and the diagnostic/command-test actions below. Equipment add/edit and other UPS settings stay in the PowerMaster+ UI; the integration only reads them.
 
 ## Setup
 
@@ -88,25 +112,35 @@ If the login fails later (for example after a password change), Home Assistant a
 
 The integration calculates the shutdown time from the assumed time for the operating system to shut down and the safety margin (options). The time is rounded up to the next PowerMaster+ choice.
 
-- **Calculated shutdown time (target)** (sensor): value that the integration calculates for the setting "Required shutdown time". It is not a measured value and not a setting you can change here. If the device differs, the integration writes it.
+- **Required shutdown time (target)** (sensor): `assumed OS duration + safety margin`, rounded to a PowerMaster+ step. Same setting name as on the UPS; if the UPS value differs, the integration writes this target.
 - **Estimated runtime until low battery** (sensor): runtime that is expected to remain when the battery is critically low. Prefers the last **runtime estimation** (calibration). If none exists yet, uses the remaining runtime recorded after a successful **battery self-test**. PowerMaster+ starts the OS shutdown at this stage at the latest (event "Battery capacity is critically low"). The estimate assumes that the runtime falls linearly with the charge level. The actual reserve can be shorter.
 - **Automatic write**: at every update the integration compares the shutdown settings of PowerMaster+ with the recommendation and writes the calculated shutdown time and the option "Switch off the UPS after the OS shutdown" when they differ. It does this after a change of the options too. It writes nothing while the calculation reports a problem (for example no battery, or neither calibration nor self-test runtime). If PowerMaster+ refuses the write, the integration logs the problem and tries again after a wait of 30 s, which doubles with each failure up to 600 s.
-- Service `apply_recommended_shutdown_settings`: writes the calculated shutdown time at once and the option "Switch off the UPS after the OS shutdown", reads the settings back to check that PowerMaster+ stored them, and refreshes the readings first. It writes nothing when the reserve is too short or no runtime reference exists. Run a runtime estimation or a battery test first. Only administrators can call it. If the settings were sent but cannot be read back, the service reports that the result is unverified; check the settings in the PowerMaster+ web UI.
-- Service `run_command_test` (admin only): runs the command file set in the options once. The file can shut the host down. The button **Run command file test** does the same. Every user who may control the entities can press that button, so only grant control of the PowerMaster+ entities to users you trust with a host shutdown.
-- Diagnostics (same as the PowerMaster+ Diagnostics page): buttons **Start battery test**, **Start alarm test**, **Start runtime estimation** and **Stop runtime estimation** (diagnostic category). Matching admin services: `start_battery_test`, `start_alarm_test`, `start_runtime_estimation`, `stop_runtime_estimation`. Runtime estimation discharges the battery under load until you stop it or the UPS finishes the test.
-- **Connected Equipment** (UPS SETTING): sensors for how many loads are registered and how many are shutdown-protected (PowerMaster+ Remote). Empty outlet slots are ignored. Add/edit equipment in the PowerMaster+ UI; the outlet assignment must match the physical plug so Remotes on NCL outlets shut down before those outlets go dark.
+- **Connected Equipment** (UPS SETTING): sensors for how many loads are registered and how many are shutdown-protected (PowerMaster+ Local host and/or Remote). Empty outlet slots are ignored. The protected-equipment list and the count sensors expose each load’s name, address, outlet and bank as attributes. Add/edit equipment in the PowerMaster+ UI; the outlet assignment must match the physical plug so Remotes on NCL outlets shut down before those outlets go dark. Graceful OS shutdown is handled by PowerMaster+ Local/Remote itself—no Home Assistant scripts or extra command files are required for that path (command files remain optional for custom apps only). To correlate a protected load with another HA integration (for example Glances on the same host), match on the PowerMaster+ device name and/or the Local host IP from the integration config: Remote agents often show a LAN IP in `address`, while the Local agent itself may report a link-local address even though monitoring (Glances, etc.) uses the LAN IP of that host.
 - **Scheduled Shutdown** (UPS SETTING): sensors for schedule counts and the next shutdown/restore time. Each schedule gets a configuration switch **Scheduled shutdown active (…)**. An active schedule shuts down Local (and Remotes), then turns off the UPS output or an NCL bank; optional restore turns power back on.
+
+## Actions
+
+All actions take the config entry (`entry_id`). Call them under **Developer tools → Actions** or from automations. Except where noted, only administrators can call these services. Matching buttons on the device are available to anyone who may control the PowerMaster+ entities.
+
+| Action | Effect |
+|---|---|
+| `powermaster.apply_recommended_shutdown_settings` | Writes the calculated shutdown time and “Switch off the UPS after the OS shutdown”, reads them back, refreshes first. Writes nothing when the reserve is too short or no runtime reference exists (run a runtime estimation or battery test first). If the write cannot be verified, the service reports that; check the PowerMaster+ web UI. |
+| `powermaster.run_command_test` | Runs the command file from the options once. The file can shut the host down. The button **Run command file test** does the same for entity-control users. |
+| `powermaster.start_battery_test` | Starts the UPS battery self-test; after success the remaining runtime is stored for the shutdown reserve when no calibration exists yet. Button: **Start battery test**. |
+| `powermaster.start_alarm_test` | Starts the alarm/buzzer test. Button: **Start alarm test**. |
+| `powermaster.start_runtime_estimation` | Starts runtime estimation (discharges under load until stopped or finished). Button: **Start runtime estimation**. |
+| `powermaster.stop_runtime_estimation` | Stops a running runtime estimation. Button: **Stop runtime estimation**. |
 
 ## Options
 
 Open the entry and choose **Configure** to change the defaults of the automatic shutdown settings:
 
-- **Safety margin (minutes)**: added to the assumed OS shutdown time. Default: 3 min. Maximum: 30 min.
-- **Assumed OS shutdown time**: shutdown time of the operating system until a measured value exists. Default: 3 min. Choices: 1–30 min (same steps as on the PowerMaster+ page).
+- **Safety margin (minutes)**: added to the assumed OS shutdown duration. Default: 3 min. Maximum: 30 min.
+- **Assumed OS shutdown duration**: how long the OS needs to shut down (input for the target). Default: 3 min. Choices: 1–30 min (same steps as on the PowerMaster+ page).
 - **Switch off the UPS after the OS shutdown**: same setting as on the PowerMaster+ page. Default: on.
 - **Command file**: the command file that the command file test service runs. Default: `default`.
 
-The same options are entities in the configuration category: the number **Safety margin**, the select **Assumed OS shutdown time setting**, the switch **Switch off the UPS after the OS shutdown**, and the text entity **Command file**. A change reloads the integration and calculates the shutdown time again.
+The same options are entities in the configuration category: the number **Safety margin**, the select **Assumed OS shutdown duration**, the switch **Switch off the UPS after the OS shutdown**, and the text entity **Command file**. A change reloads the integration and recalculates the required shutdown time (target).
 
 ## Limitations
 
@@ -126,6 +160,8 @@ The same options are entities in the configuration category: the number **Safety
 - Get a notification when the UPS switches to battery power or the battery charge runs low.
 - Log energy use and CO2 emissions of the UPS.
 - Keep an eye on the battery test period and the calibration result.
+- Start a battery test or runtime estimation from Home Assistant, and enable or disable a Scheduled Shutdown without opening the PowerMaster+ UI.
+- See which connected loads are shutdown-protected (list + attributes) before an NCL bank or UPS output turns off, and correlate those names/addresses with other host sensors (for example Glances).
 
 ## Automation examples
 
@@ -172,6 +208,8 @@ Replace `notify.my_device` with your own notification target. The entity IDs abo
 | *Cannot connect* | Check the host and port (`3052`). Open `http://<host>:3052/local/` in a browser from the Home Assistant host. |
 | Battery entities are *unavailable* | The UPS reports *Not Present*: no battery is detected. Battery values are unavailable until a battery is detected. |
 | Diagnostic sensors are missing | Most diagnostic sensors are disabled by default. Enable them under the entity settings. |
+| Calculated shutdown / reserve stays unknown | No calibration and no successful battery self-test runtime yet. Run **Start runtime estimation** or **Start battery test**, then wait for a successful finish. |
+| Integration fails to load after a manual file copy | Do not leave backup folders named `powermaster.bak-*` under `custom_components/`. Home Assistant treats the dotted name as a nested module. Keep backups outside that directory. |
 
 To report a problem, download the diagnostics of the entry (**Settings → Devices & services → PowerMaster+ → Download diagnostics**). Credentials and personal data are redacted.
 

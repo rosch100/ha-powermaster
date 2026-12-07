@@ -6,6 +6,8 @@ import copy
 
 from custom_components.powermaster.selftest import (
     battery_test_succeeded,
+    empty_selftest_state,
+    selftest_for_recommendation,
     snapshot_from_readings,
 )
 from custom_components.powermaster.values import reference_runtime_seconds
@@ -38,6 +40,31 @@ def test_snapshot_needs_a_successful_finished_test() -> None:
 
     data["battery_test"]["processing"] = True
     assert snapshot_from_readings(data) is None
+
+
+def test_snapshot_parses_textual_runtime_and_rejects_missing() -> None:
+    data = copy.deepcopy(SAMPLE_DATA)
+    data["battery_test"] = {
+        "date": "2026-12-07",
+        "result": 4,
+        "processing": False,
+        "diagnosticsTestResult": "PASSED",
+    }
+    data["status"]["battery"]["remainingRunTimeInSecs"] = "900 s"
+    data["status"]["battery"]["capacity"] = "80 %"
+    snapshot = snapshot_from_readings(data)
+    assert snapshot is not None
+    assert snapshot["runtime_seconds"] == 900
+
+    data["status"]["battery"]["remainingRunTimeInSecs"] = "n/a"
+    assert snapshot_from_readings(data) is None
+    assert selftest_for_recommendation(empty_selftest_state()) is None
+    assert selftest_for_recommendation({"runtime_seconds": 12})["runtime_seconds"] == 12
+
+    data = copy.deepcopy(SAMPLE_DATA)
+    data["calibration"]["date"] = None
+    data["selftest"] = {"runtime_seconds": None}
+    assert reference_runtime_seconds(data) is None
 
 
 def test_reference_runtime_prefers_calibration() -> None:

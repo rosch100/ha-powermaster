@@ -277,3 +277,70 @@ async def test_failed_diagnostic_button_reports_the_reason(
         await hass.services.async_call(
             "button", "press", {"entity_id": entity_id}, blocking=True
         )
+
+
+async def test_battery_test_service_times_out_while_processing(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    fake_api: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import custom_components.powermaster.services as services_mod
+
+    monkeypatch.setattr(services_mod, "BATTERY_TEST_POLL_ATTEMPTS", 2)
+    monkeypatch.setattr(services_mod, "BATTERY_TEST_POLL_SECONDS", 0)
+
+    async def _start(self: PowerMasterClient) -> None:
+        return None
+
+    async def _status(self: PowerMasterClient) -> dict[str, Any]:
+        return {"processing": True, "result": 1}
+
+    monkeypatch.setattr(PowerMasterClient, "async_start_battery_test", _start)
+    monkeypatch.setattr(PowerMasterClient, "async_get_battery_test", _status)
+    entry = await _setup(hass)
+
+    with pytest.raises(HomeAssistantError, match="still running"):
+        await hass.services.async_call(
+            DOMAIN,
+            SERVICE_START_BATTERY_TEST,
+            {"entry_id": entry.entry_id},
+            blocking=True,
+        )
+
+
+async def test_battery_test_service_maps_client_errors(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    fake_api: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def _fail(self: PowerMasterClient) -> None:
+        raise PowerMasterError("rejected")
+
+    monkeypatch.setattr(PowerMasterClient, "async_start_battery_test", _fail)
+    entry = await _setup(hass)
+
+    with pytest.raises(HomeAssistantError, match="Battery test failed"):
+        await hass.services.async_call(
+            DOMAIN,
+            SERVICE_START_BATTERY_TEST,
+            {"entry_id": entry.entry_id},
+            blocking=True,
+        )
+
+
+def test_diagnostic_button_unavailable_without_coordinator_data() -> None:
+    coordinator = MagicMock()
+    coordinator.data = None
+    coordinator.last_update_success = True
+    entry = MagicMock()
+    entry.data = {"host": "192.168.254.3"}
+    entry.runtime_data = coordinator
+    button = DiagnosticButton(
+        coordinator,
+        entry,
+        DIAGNOSTIC_BUTTONS[0],
+        DeviceInfo(identifiers={(DOMAIN, "host")}),
+    )
+    assert button.available is False

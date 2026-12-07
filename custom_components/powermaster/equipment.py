@@ -49,15 +49,52 @@ def shutdown_protected_equipment(data: dict[str, Any]) -> list[dict[str, Any]]:
     return [item for item in named_equipment(data) if item.get("protectedSystem") is True]
 
 
+def _unique_names(items: list[dict[str, Any]]) -> list[str]:
+    """Ordered unique non-empty equipment names."""
+    unique: list[str] = []
+    for item in items:
+        name = str(item.get("name") or "").strip()
+        if name and name not in unique:
+            unique.append(name)
+    return unique
+
+
 def equipment_names_summary(data: dict[str, Any]) -> str | None:
     """Comma-separated device names for a diagnostic text sensor."""
-    names = [str(item.get("name") or "").strip() for item in named_equipment(data)]
-    names = [name for name in names if name]
-    if not names:
-        return None
-    # Preserve order, drop duplicates.
-    unique: list[str] = []
-    for name in names:
-        if name not in unique:
-            unique.append(name)
-    return ", ".join(unique)
+    names = _unique_names(named_equipment(data))
+    return ", ".join(names) if names else None
+
+
+def shutdown_protected_summary(data: dict[str, Any]) -> str | None:
+    """Comma-separated names of shutdown-protected loads only."""
+    names = _unique_names(shutdown_protected_equipment(data))
+    return ", ".join(names) if names else None
+
+
+def equipment_public_fields(item: dict[str, Any]) -> dict[str, Any]:
+    """Stable subset of Connected Equipment fields for entity attributes."""
+    fields: dict[str, Any] = {
+        "name": str(item.get("name") or "").strip() or None,
+        "type": item.get("type"),
+        "address": (str(item.get("address") or "").strip() or None),
+        "outlet": item.get("outletId"),
+        "bank": item.get("bankType"),
+        "protected": item.get("protectedSystem") is True,
+    }
+    location = str(item.get("location") or "").strip()
+    if location:
+        fields["location"] = location
+    contact = str(item.get("contact") or "").strip()
+    if contact:
+        fields["contact"] = contact
+    return fields
+
+
+def equipment_attribute_list(data: dict[str, Any]) -> list[dict[str, Any]]:
+    """Named loads as attribute-friendly dicts (empty outlets omitted)."""
+    return [equipment_public_fields(item) for item in named_equipment(data)]
+
+
+def shutdown_protected_attribute_list(data: dict[str, Any]) -> list[dict[str, Any]]:
+    """Shutdown-protected loads as attribute-friendly dicts."""
+    return [equipment_public_fields(item) for item in shutdown_protected_equipment(data)]

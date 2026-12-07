@@ -9,8 +9,8 @@
 rules:
   # Bronze
   action-setup:
-    status: exempt
-    comment: The integration provides no actions.
+    status: done
+    comment: Services are registered once in async_setup via async_register_services (not per entry).
   appropriate-polling:
     status: done
     comment: One request every 60 seconds; the UPS reports its state on this rhythm.
@@ -29,8 +29,8 @@ rules:
     status: done
     comment: No extra requirements. Uses aiohttp and cryptography, which Home Assistant provides.
   docs-actions:
-    status: exempt
-    comment: No actions.
+    status: done
+    comment: README Actions / Dienste lists every service, target field and who may call it.
   docs-conditions:
     status: exempt
     comment: No conditions.
@@ -67,8 +67,8 @@ rules:
 
   # Silver
   action-exceptions:
-    status: exempt
-    comment: No actions.
+    status: done
+    comment: Services raise ServiceValidationError for bad entry/recommendation and HomeAssistantError for PowerMaster+/read failures.
   config-entry-unloading:
     status: done
     comment: Covered by test_entry_can_be_unloaded_and_reloaded.
@@ -89,13 +89,13 @@ rules:
     comment: The DataUpdateCoordinator logs a failure once and the recovery once.
   parallel-updates:
     status: done
-    comment: PARALLEL_UPDATES = 0 in sensor.py; the entities read coordinator data only.
+    comment: PARALLEL_UPDATES = 0 on sensors; = 1 on button/number/select/switch/text (writes serialized on the shared client).
   reauthentication-flow:
     status: done
     comment: Tests test_reauth_updates_password and test_rejected_password_starts_reauth.
   test-coverage:
     status: done
-    comment: 100 % line coverage for every module.
+    comment: More than 95 % line coverage for every integration module.
 
   # Gold
   devices:
@@ -124,7 +124,7 @@ rules:
     comment: README section Supported devices.
   docs-supported-functions:
     status: done
-    comment: README sensor table.
+    comment: README sensor table, Actions, options entities, diagnostic buttons and schedule switches.
   docs-troubleshooting:
     status: done
     comment: README section Troubleshooting.
@@ -140,7 +140,7 @@ rules:
     status: done
   entity-disabled-by-default:
     status: done
-    comment: Status, mains, battery runtime, load, energy and the calculated shutdown values are enabled by default. Frequencies, output voltage and battery voltage are disabled. Device settings and diagnostic values use the diagnostic category, because Home Assistant does not allow sensors in the configuration category.
+    comment: Live status, energy, battery reserve, and the required-shutdown Soll/UPS pair are enabled by default. Frequencies, output voltage and battery voltage are disabled. Assumed OS duration and safety margin are CONFIG entities; sensors cannot be CONFIG in Home Assistant, so Soll/UPS and other device reads use DIAGNOSTIC.
     # Writable option entities and the command test button use EntityCategory.CONFIG.
   entity-translations:
     status: done

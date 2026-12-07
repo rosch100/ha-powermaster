@@ -20,6 +20,7 @@ from homeassistant.const import (
     UnitOfElectricPotential,
     UnitOfEnergy,
     UnitOfFrequency,
+    UnitOfMass,
     UnitOfTime,
 )
 from homeassistant.core import HomeAssistant
@@ -32,9 +33,12 @@ from .coordinator import PowerMasterCoordinator
 from .device import device_info, text_or_none
 from .entity import PowerMasterEntity
 from .equipment import (
+    equipment_attribute_list,
     equipment_names_summary,
     named_equipment,
+    shutdown_protected_attribute_list,
     shutdown_protected_equipment,
+    shutdown_protected_summary,
 )
 from .schedules import (
     active_schedules,
@@ -57,6 +61,8 @@ class PMSensorDescription(SensorEntityDescription):
     numeric: bool = True
     # Values that only exist with a battery installed; unavailable without one.
     requires_battery: bool = False
+    # Optional extra state attributes derived from coordinator data.
+    attrs_fn: Callable[[dict[str, Any]], dict[str, Any]] | None = None
 
 
 def _first(values: Any) -> Any:
@@ -90,6 +96,24 @@ def _duration_sensor(
         native_unit_of_measurement=UnitOfTime.SECONDS,
         device_class=SensorDeviceClass.DURATION,
         suggested_unit_of_measurement=suggested_unit,
+        suggested_display_precision=0,
+        **kwargs,
+    )
+
+
+def _count_sensor(
+    *,
+    key: str,
+    translation_key: str,
+    value_fn: Callable[[dict[str, Any]], Any],
+    **kwargs: Any,
+) -> PMSensorDescription:
+    """Whole-number count (no fractional display)."""
+    return PMSensorDescription(
+        key=key,
+        translation_key=translation_key,
+        value_fn=value_fn,
+        state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=0,
         **kwargs,
     )
@@ -149,6 +173,7 @@ _STATUS_SENSORS: tuple[PMSensorDescription, ...] = (
         value_fn=lambda d: number_from_text(_first(d["status"]["output"]["loads"])),
         native_unit_of_measurement=PERCENTAGE,
         state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=0,
         entity_registry_enabled_default=True,
     ),
     PMSensorDescription(
@@ -165,6 +190,7 @@ _STATUS_SENSORS: tuple[PMSensorDescription, ...] = (
         native_unit_of_measurement=PERCENTAGE,
         device_class=SensorDeviceClass.BATTERY,
         state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=0,
         requires_battery=True,
         entity_registry_enabled_default=True,
     ),
@@ -277,14 +303,8 @@ _CONFIG_SENSORS: tuple[PMSensorDescription, ...] = (
             d["configuration"]["batteryConfiguration"]["lowBatteryThreshold"]
         ),
         native_unit_of_measurement=PERCENTAGE,
+        suggested_display_precision=0,
         requires_battery=True,
-        entity_category=EntityCategory.DIAGNOSTIC,
-        entity_registry_enabled_default=True,
-    ),
-    _duration_sensor(
-        key="device_shutdown_time",
-        translation_key="device_shutdown_time",
-        value_fn=lambda d: d["shutdown"].get("necessaryShutdownTime"),
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=True,
     ),
@@ -314,7 +334,9 @@ _OTHER_SENSORS: tuple[PMSensorDescription, ...] = (
         key="co2_total",
         translation_key="co2_total",
         value_fn=lambda d: number_from_text(d["energy"]["totalCo2Emission"]),
-        native_unit_of_measurement="kg",
+        # Mass of emitted CO2, not a scale weight — no WEIGHT device class.
+        native_unit_of_measurement=UnitOfMass.KILOGRAMS,
+        suggested_display_precision=2,
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
     ),
@@ -326,11 +348,10 @@ _OTHER_SENSORS: tuple[PMSensorDescription, ...] = (
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
     ),
-    PMSensorDescription(
+    _count_sensor(
         key="warning_count",
         translation_key="warning_count",
         value_fn=lambda d: len(d["summary"]["summaryWarningMsg"]),
-        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
     ),
@@ -365,11 +386,20 @@ _CALIBRATION_SENSORS: tuple[PMSensorDescription, ...] = (
     ),
 )
 
+# Soll vs. value stored on the UPS (same PowerMaster+ setting), then reserve estimate.
 _SHUTDOWN_SENSORS: tuple[PMSensorDescription, ...] = (
     _duration_sensor(
         key="recommended_shutdown_time",
         translation_key="recommended_shutdown_time",
         value_fn=lambda d: d["recommendation"]["shutdown_time"],
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=True,
+    ),
+    _duration_sensor(
+        key="device_shutdown_time",
+        translation_key="device_shutdown_time",
+        value_fn=lambda d: d["shutdown"].get("necessaryShutdownTime"),
+        entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=True,
     ),
     _duration_sensor(
@@ -382,21 +412,21 @@ _SHUTDOWN_SENSORS: tuple[PMSensorDescription, ...] = (
 )
 
 _EQUIPMENT_SENSORS: tuple[PMSensorDescription, ...] = (
-    PMSensorDescription(
+    _count_sensor(
         key="connected_equipment_count",
         translation_key="connected_equipment_count",
         value_fn=lambda d: len(named_equipment(d)),
-        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=True,
+        attrs_fn=lambda d: {"equipment": equipment_attribute_list(d)},
     ),
-    PMSensorDescription(
+    _count_sensor(
         key="shutdown_protected_count",
         translation_key="shutdown_protected_count",
         value_fn=lambda d: len(shutdown_protected_equipment(d)),
-        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=True,
+        attrs_fn=lambda d: {"equipment": shutdown_protected_attribute_list(d)},
     ),
     PMSensorDescription(
         key="connected_equipment_summary",
@@ -405,25 +435,34 @@ _EQUIPMENT_SENSORS: tuple[PMSensorDescription, ...] = (
         numeric=False,
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
+        attrs_fn=lambda d: {"equipment": equipment_attribute_list(d)},
+    ),
+    PMSensorDescription(
+        key="shutdown_protected_summary",
+        translation_key="shutdown_protected_summary",
+        value_fn=shutdown_protected_summary,
+        numeric=False,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=True,
+        attrs_fn=lambda d: {"equipment": shutdown_protected_attribute_list(d)},
     ),
 )
 
 _SCHEDULE_SENSORS: tuple[PMSensorDescription, ...] = (
-    PMSensorDescription(
+    _count_sensor(
         key="scheduled_shutdown_count",
         translation_key="scheduled_shutdown_count",
         value_fn=lambda d: len(schedule_list(d)),
-        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=True,
     ),
-    PMSensorDescription(
+    _count_sensor(
         key="active_scheduled_shutdown_count",
         translation_key="active_scheduled_shutdown_count",
         value_fn=lambda d: len(active_schedules(d)),
-        state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
-        entity_registry_enabled_default=True,
+        # Active rows are visible via the config switches; keep the count opt-in.
+        entity_registry_enabled_default=False,
     ),
     PMSensorDescription(
         key="next_scheduled_shutdown",
@@ -453,13 +492,15 @@ _SCHEDULE_SENSORS: tuple[PMSensorDescription, ...] = (
     ),
 )
 
+# Primary → shutdown calc/compare → energy → device settings → life-cycle →
+# calibration → connected loads → schedules (HA groups further by entity_category).
 SENSORS: tuple[PMSensorDescription, ...] = (
     *_STATUS_SENSORS,
-    *_SPEC_SENSORS,
-    *_CONFIG_SENSORS,
-    *_OTHER_SENSORS,
-    *_CALIBRATION_SENSORS,
     *_SHUTDOWN_SENSORS,
+    *_OTHER_SENSORS,
+    *_CONFIG_SENSORS,
+    *_SPEC_SENSORS,
+    *_CALIBRATION_SENSORS,
     *_EQUIPMENT_SENSORS,
     *_SCHEDULE_SENSORS,
 )
@@ -560,6 +601,31 @@ class PowerMasterSensor(PowerMasterEntity, SensorEntity):
         if data is None:
             return None
         value = self.entity_description.value_fn(data)
-        if self.entity_description.numeric:
-            return number_from_text(value)
-        return value
+        if not self.entity_description.numeric:
+            return value
+        # Keep whole counts/durations as int so the UI does not show "1,0".
+        if isinstance(value, bool):
+            parsed: float | None = number_from_text(value)
+        elif isinstance(value, int):
+            return value
+        elif isinstance(value, float):
+            parsed = value
+        else:
+            parsed = number_from_text(value)
+        if (
+            parsed is not None
+            and self.entity_description.suggested_display_precision == 0
+            and float(parsed).is_integer()
+        ):
+            return int(parsed)
+        return parsed
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        attrs_fn = self.entity_description.attrs_fn
+        if attrs_fn is None:
+            return None
+        data = self.coordinator.data
+        if data is None:
+            return None
+        return attrs_fn(data)
