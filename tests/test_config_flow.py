@@ -3,16 +3,23 @@
 from typing import Any
 
 import pytest
+import voluptuous as vol
 from custom_components.powermaster.client import (
     PowerMasterAuthError,
     PowerMasterClient,
     PowerMasterError,
+)
+from custom_components.powermaster.config_flow import (
+    REAUTH_SCHEMA,
+    RECONFIGURE_SCHEMA,
+    USER_SCHEMA,
 )
 from custom_components.powermaster.const import DOMAIN
 from homeassistant import config_entries
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import selector
 from pytest_homeassistant.common import MockConfigEntry
 
 USER_INPUT: dict[str, Any] = {
@@ -21,6 +28,13 @@ USER_INPUT: dict[str, Any] = {
     CONF_USERNAME: "admin",
     CONF_PASSWORD: "s3cret!",
 }
+
+
+def test_password_fields_use_password_text_selector() -> None:
+    for schema in (USER_SCHEMA, REAUTH_SCHEMA, RECONFIGURE_SCHEMA):
+        field = schema.schema[vol.Required(CONF_PASSWORD)]
+        assert isinstance(field, selector.TextSelector)
+        assert field.config["type"] == selector.TextSelectorType.PASSWORD
 
 
 def _fail_validate(monkeypatch: pytest.MonkeyPatch, error: Exception) -> None:

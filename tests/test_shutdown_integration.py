@@ -13,6 +13,7 @@ from custom_components.powermaster.client import (
 )
 from custom_components.powermaster.const import (
     CONF_ASSUMED_OS_SHUTDOWN,
+    CONF_AUTO_APPLY_SHUTDOWN_SETTINGS,
     CONF_COMMAND_FILE,
     CONF_SAFETY_MARGIN,
     CONF_TURN_OFF_UPS,
@@ -228,6 +229,7 @@ async def test_options_change_the_recommendation(
     result = await hass.config_entries.options.async_configure(
         result["flow_id"],
         user_input={
+            CONF_AUTO_APPLY_SHUTDOWN_SETTINGS: False,
             CONF_SAFETY_MARGIN: 0,
             CONF_ASSUMED_OS_SHUTDOWN: "60",
             CONF_TURN_OFF_UPS: False,

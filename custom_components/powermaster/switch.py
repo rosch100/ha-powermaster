@@ -1,4 +1,4 @@
-"""Switches: UPS-after-OS-shutdown option, and per-schedule Scheduled Shutdown active."""
+"""Switches: boolean options, and per-schedule Scheduled Shutdown active."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import PowerMasterConfigEntry
 from .client import PowerMasterError
-from .const import CONF_TURN_OFF_UPS
+from .const import CONF_AUTO_APPLY_SHUTDOWN_SETTINGS, CONF_TURN_OFF_UPS
 from .controls import PowerMasterOptionControl
 from .coordinator import PowerMasterCoordinator
 from .device import device_info
@@ -24,8 +24,8 @@ from .schedules import schedule_list, schedule_type_name
 PARALLEL_UPDATES = 1
 
 
-class TurnOffUpsSwitch(PowerMasterOptionControl, SwitchEntity):
-    """Whether PowerMaster+ switches the UPS off after the OS shutdown."""
+class _OptionSwitch(PowerMasterOptionControl, SwitchEntity):
+    """Boolean option stored on the config entry."""
 
     @property
     def is_on(self) -> bool:
@@ -36,6 +36,14 @@ class TurnOffUpsSwitch(PowerMasterOptionControl, SwitchEntity):
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         self._store(False)
+
+
+class TurnOffUpsSwitch(_OptionSwitch):
+    """Whether PowerMaster+ switches the UPS off after the OS shutdown."""
+
+
+class AutoApplyShutdownSettingsSwitch(_OptionSwitch):
+    """Write calculated shutdown settings automatically when the device differs."""
 
 
 class ScheduleActiveSwitch(PowerMasterEntity, SwitchEntity):
@@ -139,7 +147,15 @@ async def async_setup_entry(
     host = entry.data[CONF_HOST]
     info: DeviceInfo = device_info(entry, coordinator.data["spec"])
     async_add_entities(
-        [TurnOffUpsSwitch(entry, info, CONF_TURN_OFF_UPS, "turn_off_ups")]
+        [
+            AutoApplyShutdownSettingsSwitch(
+                entry,
+                info,
+                CONF_AUTO_APPLY_SHUTDOWN_SETTINGS,
+                "auto_apply_shutdown_settings",
+            ),
+            TurnOffUpsSwitch(entry, info, CONF_TURN_OFF_UPS, "turn_off_ups"),
+        ]
     )
 
     known_ids: set[int] = set()
