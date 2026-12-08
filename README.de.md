@@ -157,10 +157,17 @@ Dieselben Optionen gibt es als Entitäten in der Kategorie Konfiguration: die Sc
 
 ## Unterstützte Geräte
 
-- **Unterstützt:** USV von PowerWalker, die über PowerMaster+ Local verwaltet wird und über den Webdienst erreichbar ist (Standardport `3052`).
-- **Getestet:** PowerWalker 500R (Hardware 1.0.2) mit PowerMaster+ 1.2.3.
-- **Nicht getestet:** andere PowerWalker-Modelle und andere PowerMaster+-Versionen.
-- **Nicht unterstützt:** USV anderer Hersteller. Dafür die Home-Assistant-Integration [NUT](https://www.home-assistant.io/integrations/nut/) verwenden.
+<!-- supported-devices:start -->
+USV-Geräte, die über **PowerMaster+ Local** verwaltet werden (bekannte Agent-Versionen: 1.2.3).
+
+| Hersteller | Modell | Agent-Version | USV-Firmware | Hardware | Ergebnis | Hinweise |
+|---|---|---|---|---|---|---|
+| PowerWalker | 500R | 1.2.3 | — | 1.0.2 | funktioniert | — |
+
+Weitere funktionierende Modelle bitte über das Issue-Formular **Tested device** melden. Neue Meldungen werden automatisch in diese Liste übernommen.
+<!-- supported-devices:end -->
+
+**Nicht unterstützt:** USV anderer Hersteller. Dafür die Home-Assistant-Integration [NUT](https://www.home-assistant.io/integrations/nut/) verwenden.
 
 ## Anwendungsfälle
 
@@ -227,6 +234,12 @@ Für eine Fehlermeldung die Diagnosedaten des Eintrags herunterladen (**Einstell
 2. Das Drei-Punkte-Menü des Eintrags öffnen und **Löschen** wählen.
 
 Home Assistant entfernt das Gerät und seine Entitäten. Das PowerMaster+-Gerät selbst wird nicht verändert.
+
+## Buy me a coffee
+
+Gefällt dir diese Integration? Dann lade mich gerne auf einen Kaffee ein! ☕ Deine Unterstützung hilft mir dabei, weiter an coolen Features zu arbeiten.
+
+[![Buy Me A Coffee](https://img.buymeacoffee.com/button-api/?text=Buy%20me%20a%20coffee&emoji=&slug=rosch100&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff)](https://buymeacoffee.com/rosch100)
 
 ## Lizenz
 

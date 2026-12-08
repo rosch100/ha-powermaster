@@ -158,10 +158,18 @@ The same options are entities in the configuration category: the switches **Writ
 
 ## Supported devices
 
-- **Supported:** PowerWalker UPS managed by PowerMaster+ Local, reached through its web service (default port `3052`).
-- **Tested:** PowerWalker 500R (hardware 1.0.2) with PowerMaster+ 1.2.3.
-- **Not tested:** other PowerWalker models and other PowerMaster+ versions.
-- **Not supported:** other UPS brands. For those, use the Home Assistant [NUT integration](https://www.home-assistant.io/integrations/nut/).
+<!-- supported-devices:start -->
+UPS devices managed by **PowerMaster+ Local** (known agent versions: 1.2.3).
+
+| Manufacturer | Model | Agent version | UPS firmware | Hardware | Result | Notes |
+|---|---|---|---|---|---|---|
+| PowerWalker | 500R | 1.2.3 | — | 1.0.2 | works | — |
+
+Please report other working models with the **Tested device** issue template. New reports are merged into this list automatically.
+<!-- supported-devices:end -->
+
+**Not supported:** other UPS brands. For those, use the Home Assistant [NUT integration](https://www.home-assistant.io/integrations/nut/).
+
 
 ## Use cases
 
@@ -228,6 +236,12 @@ To report a problem, download the diagnostics of the entry (**Settings → Devic
 2. Open the three-dot menu of the entry and select **Delete**.
 
 Home Assistant removes the device and its entities. The PowerMaster+ device itself is not changed.
+
+## Buy me a coffee
+
+Like this integration? Feel free to buy me a coffee! ☕ Your support helps me continue working on cool features.
+
+[![Buy Me A Coffee](https://img.buymeacoffee.com/button-api/?text=Buy%20me%20a%20coffee&emoji=&slug=rosch100&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff)](https://buymeacoffee.com/rosch100)
 
 ## License
 

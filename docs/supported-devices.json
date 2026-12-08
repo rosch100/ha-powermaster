@@ -1,0 +1,20 @@
+{
+  "software": {
+    "name": "PowerMaster+ Local",
+    "versions": [
+      "1.2.3"
+    ]
+  },
+  "devices": [
+    {
+      "manufacturer": "PowerWalker",
+      "model": "500R",
+      "software_version": "1.2.3",
+      "firmware": null,
+      "hw_version": "1.0.2",
+      "result": "works",
+      "notes": "",
+      "issue": null
+    }
+  ]
+}

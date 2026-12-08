@@ -1,0 +1,105 @@
+name: Tested device
+description: Report a UPS model that works with PowerMaster+ Local and this integration
+title: "[Device]: "
+labels: [tested-device]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping grow the supported-devices list.
+
+        Use the exact manufacturer/model strings from the Home Assistant device page
+        (Settings → Devices & services → PowerMaster+ → your UPS) when possible.
+
+        A workflow updates
+        [`docs/supported-devices.json`](https://github.com/rosch100/ha-powermaster/blob/main/docs/supported-devices.json)
+        and the README lists, then merges the change automatically.
+        Reports for a model that is already listed update that row.
+
+        Do not include passwords, full logs, or diagnostics dumps in this form.
+
+        This list is for PowerWalker (and compatible) UPS devices managed by
+        **PowerMaster+ Local**. Other brands belong with NUT, not here.
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I ran this integration successfully against the UPS below.
+          required: true
+        - label: I searched existing issues/PRs for the same model.
+          required: true
+        - label: This report contains no passwords or secrets.
+          required: true
+  - type: input
+    id: manufacturer
+    attributes:
+      label: Manufacturer
+      description: As shown on the Home Assistant device page (usually PowerWalker).
+      placeholder: PowerWalker
+      value: PowerWalker
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: UPS model
+      description: Exact model string from the device page or PowerMaster+ (for example 500R).
+      placeholder: 500R
+    validations:
+      required: true
+  - type: input
+    id: software_version
+    attributes:
+      label: PowerMaster+ Local version
+      placeholder: 1.2.3
+    validations:
+      required: true
+  - type: input
+    id: hw_version
+    attributes:
+      label: Hardware version
+      description: From the Home Assistant device page when available.
+      placeholder: 1.0.2
+    validations:
+      required: false
+  - type: input
+    id: firmware
+    attributes:
+      label: Rated power / model id (optional)
+      description: PowerMaster exposes rating power as model_id (for example 300W). Use that value here if useful.
+      placeholder: 300W
+    validations:
+      required: false
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - works
+        - works-with-limitations
+      default: 0
+    validations:
+      required: true
+  - type: input
+    id: ha-version
+    attributes:
+      label: Home Assistant Core version
+      placeholder: "2026.12.0"
+    validations:
+      required: true
+  - type: input
+    id: integration-version
+    attributes:
+      label: PowerMaster+ integration version
+      placeholder: "0.8.4"
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes / limitations
+      description: Sensors missing, schedule quirks, or anything reviewers should know.
+      placeholder: Default sensors update; scheduled-shutdown switches work.
+    validations:
+      required: false
