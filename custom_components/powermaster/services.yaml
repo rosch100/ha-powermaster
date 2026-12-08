@@ -53,3 +53,11 @@ start_os_shutdown_measurement:
       selector:
         config_entry:
           integration: powermaster
+
+report_tested_device:
+  fields:
+    entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: powermaster

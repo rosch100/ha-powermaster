@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://github.com/rosch100/ha-powermaster/blob/main/README.md
+    about: Installation, setup, supported devices, troubleshooting
+  - name: Report a tested UPS model
+    url: https://github.com/rosch100/ha-powermaster/issues/new?template=tested_device.yml
+    about: Add a working PowerMaster+-managed UPS to the supported-devices list

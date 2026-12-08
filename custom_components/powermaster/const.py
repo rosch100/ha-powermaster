@@ -43,6 +43,7 @@ SERVICE_START_ALARM_TEST = "start_alarm_test"
 SERVICE_START_RUNTIME_ESTIMATION = "start_runtime_estimation"
 SERVICE_STOP_RUNTIME_ESTIMATION = "stop_runtime_estimation"
 SERVICE_START_OS_SHUTDOWN_MEASUREMENT = "start_os_shutdown_measurement"
+SERVICE_REPORT_TESTED_DEVICE = "report_tested_device"
 
 # Polling after a battery self-test until PowerMaster+ leaves the processing state.
 BATTERY_TEST_POLL_SECONDS = 5

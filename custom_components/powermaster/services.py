@@ -22,6 +22,7 @@ from .const import (
     CONF_TURN_OFF_UPS,
     DOMAIN,
     SERVICE_APPLY_RECOMMENDED,
+    SERVICE_REPORT_TESTED_DEVICE,
     SERVICE_RUN_COMMAND_TEST,
     SERVICE_START_ALARM_TEST,
     SERVICE_START_BATTERY_TEST,
@@ -38,6 +39,7 @@ from .selftest import (
     outcome_from_readings,
 )
 from .shutdown_settings import ShutdownValues
+from .tested_device_report import publish_tested_device_report
 
 ATTR_ENTRY_ID = "entry_id"
 
@@ -207,6 +209,18 @@ async def start_os_shutdown_measurement(
     await coordinator.async_request_refresh()
 
 
+async def report_tested_device(
+    hass: HomeAssistant, entry: ConfigEntry[PowerMasterCoordinator]
+) -> str:
+    """Create a notification with a prefilled GitHub tested-device link."""
+    coordinator = entry.runtime_data
+    if not coordinator.data:
+        raise ServiceValidationError(
+            "UPS data is not available yet; wait for a successful update"
+        )
+    return await publish_tested_device_report(hass, entry.entry_id, coordinator.data)
+
+
 def async_register_services(hass: HomeAssistant) -> None:
     """Register the PowerMaster+ services (once per Home Assistant start).
 
@@ -237,6 +251,9 @@ def async_register_services(hass: HomeAssistant) -> None:
             _loaded_entry(hass, call.data[ATTR_ENTRY_ID])
         )
 
+    async def _report_tested_device(call: ServiceCall) -> None:
+        await report_tested_device(hass, _loaded_entry(hass, call.data[ATTR_ENTRY_ID]))
+
     for service, handler in (
         (SERVICE_APPLY_RECOMMENDED, _apply),
         (SERVICE_RUN_COMMAND_TEST, _run_test),
@@ -245,6 +262,7 @@ def async_register_services(hass: HomeAssistant) -> None:
         (SERVICE_START_RUNTIME_ESTIMATION, _start_runtime),
         (SERVICE_STOP_RUNTIME_ESTIMATION, _stop_runtime),
         (SERVICE_START_OS_SHUTDOWN_MEASUREMENT, _start_measurement),
+        (SERVICE_REPORT_TESTED_DEVICE, _report_tested_device),
     ):
         async_register_admin_service(
             hass, DOMAIN, service, handler, schema=SERVICE_SCHEMA

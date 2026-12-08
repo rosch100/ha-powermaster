@@ -19,6 +19,7 @@ from .coordinator import PowerMasterCoordinator
 from .device import device_info
 from .entity import PowerMasterEntity
 from .services import (
+    report_tested_device,
     run_command_test,
     start_alarm_test,
     start_battery_test,
@@ -104,6 +105,15 @@ class StartOsShutdownMeasurementButton(IntegrationControl, ButtonEntity):
         await start_os_shutdown_measurement(self._entry)
 
 
+class ReportTestedDeviceButton(IntegrationControl, ButtonEntity):
+    """Opens a prefilled GitHub tested-device form via a persistent notification."""
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    async def async_press(self) -> None:
+        await report_tested_device(self.hass, self._entry)
+
+
 class DiagnosticButton(PowerMasterEntity, ButtonEntity):
     """Starts or stops one PowerMaster+ diagnostic action."""
 
@@ -153,6 +163,12 @@ async def async_setup_entry(
                 info,
                 "button_start_os_shutdown_measurement",
                 "start_os_shutdown_measurement",
+            ),
+            ReportTestedDeviceButton(
+                entry,
+                info,
+                "button_report_tested_device",
+                "report_tested_device",
             ),
             *(
                 DiagnosticButton(entry.runtime_data, entry, description, info)
