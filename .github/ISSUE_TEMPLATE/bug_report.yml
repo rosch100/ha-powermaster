@@ -60,7 +60,7 @@ body:
     attributes:
       label: PowerMaster+ integration version
       description: Settings → Devices & services → PowerMaster+ (HACS shows the installed version).
-      placeholder: "0.8.4"
+      placeholder: "0.9.0"
     validations:
       required: true
   - type: input
