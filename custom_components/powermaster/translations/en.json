@@ -219,6 +219,9 @@
       }
     },
     "switch": {
+      "auto_apply_shutdown_settings": {
+        "name": "Write calculated shutdown settings automatically"
+      },
       "turn_off_ups": {
         "name": "Switch off the UPS after the OS shutdown"
       },
@@ -248,12 +251,14 @@
       "init": {
         "title": "Automatic shutdown settings",
         "data": {
+          "auto_apply_shutdown_settings": "Write calculated shutdown settings automatically",
           "safety_margin_seconds": "Safety margin (minutes)",
           "assumed_os_shutdown_seconds": "Assumed OS shutdown duration",
           "turn_off_ups_after_os_shutdown": "Switch off the UPS after the OS shutdown",
           "command_file": "Command file"
         },
         "data_description": {
+          "auto_apply_shutdown_settings": "Off by default. When enabled, differing calculated shutdown settings are written on each poll. You can always write them with the admin service apply_recommended_shutdown_settings.",
           "safety_margin_seconds": "Added to the assumed OS shutdown time. Default: 3 minutes.",
           "assumed_os_shutdown_seconds": "How long the operating system needs to shut down (input). Together with the safety margin this becomes the required shutdown time (target) written to the UPS. Default: 3 minutes.",
           "turn_off_ups_after_os_shutdown": "Switch off the UPS after the OS shutdown. Same setting as on the PowerMaster+ page.",

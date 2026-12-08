@@ -1,4 +1,4 @@
-"""Automatic shutdown settings: PowerMaster+ is kept at the recommended values."""
+"""Automatic shutdown settings: PowerMaster+ is kept at the recommended values when opted in."""
 
 from __future__ import annotations
 
@@ -8,7 +8,11 @@ from typing import Any
 
 import pytest
 from custom_components.powermaster.client import PowerMasterClient, PowerMasterError
-from custom_components.powermaster.const import CONF_TURN_OFF_UPS, DOMAIN
+from custom_components.powermaster.const import (
+    CONF_AUTO_APPLY_SHUTDOWN_SETTINGS,
+    CONF_TURN_OFF_UPS,
+    DOMAIN,
+)
 from custom_components.powermaster.shutdown_calibration import RETRY_FIRST_SECONDS
 from custom_components.powermaster.shutdown_settings import ShutdownValues
 from freezegun.api import FrozenDateTimeFactory
@@ -19,11 +23,17 @@ from pytest_homeassistant.common import MockConfigEntry
 from test_shutdown_integration import ENTRY_DATA
 
 RECOMMENDED = ShutdownValues(shutdown_time_seconds=600, turn_off_ups=True)
+AUTO_APPLY = {CONF_AUTO_APPLY_SHUTDOWN_SETTINGS: True}
 
 
-async def _setup(hass: HomeAssistant) -> MockConfigEntry:
+async def _setup(
+    hass: HomeAssistant, options: dict[str, Any] | None = None
+) -> MockConfigEntry:
     entry = MockConfigEntry(
-        domain=DOMAIN, unique_id="192.168.254.3", data=ENTRY_DATA, options={}
+        domain=DOMAIN,
+        unique_id="192.168.254.3",
+        data=ENTRY_DATA,
+        options=options or {},
     )
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
@@ -38,13 +48,27 @@ def stored_differently(device_data: dict[str, Any]) -> dict[str, Any]:
     return device_data
 
 
-async def test_setup_writes_the_recommended_values_once(
+async def test_auto_apply_off_by_default_does_not_write(
     hass: HomeAssistant,
     enable_custom_integrations: None,
     stored_differently: dict[str, Any],
     writes: list[ShutdownValues],
 ) -> None:
     entry = await _setup(hass)
+    assert entry.state is ConfigEntryState.LOADED
+    assert writes == []
+
+    await entry.runtime_data.async_refresh()
+    assert writes == []
+
+
+async def test_setup_writes_the_recommended_values_once(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    stored_differently: dict[str, Any],
+    writes: list[ShutdownValues],
+) -> None:
+    entry = await _setup(hass, AUTO_APPLY)
     assert entry.state is ConfigEntryState.LOADED
     assert writes == [RECOMMENDED]
 
@@ -59,10 +83,12 @@ async def test_changed_option_is_written_at_once(
     device_data: dict[str, Any],
     writes: list[ShutdownValues],
 ) -> None:
-    entry = await _setup(hass)
+    entry = await _setup(hass, AUTO_APPLY)
     assert writes == []
 
-    hass.config_entries.async_update_entry(entry, options={CONF_TURN_OFF_UPS: False})
+    hass.config_entries.async_update_entry(
+        entry, options={**AUTO_APPLY, CONF_TURN_OFF_UPS: False}
+    )
     await hass.async_block_till_done()
 
     assert writes == [ShutdownValues(shutdown_time_seconds=600, turn_off_ups=False)]
@@ -77,7 +103,7 @@ async def test_no_write_while_the_calculation_reports_a_problem(
     device_data["shutdown"]["necessaryShutdownTime"] = 300
     device_data["status"]["battery"]["stateText"] = "Not Present"
 
-    entry = await _setup(hass)
+    entry = await _setup(hass, AUTO_APPLY)
 
     assert entry.state is ConfigEntryState.LOADED
     assert writes == []
@@ -91,7 +117,7 @@ async def test_unexpected_format_of_the_stored_settings_is_not_written(
 ) -> None:
     device_data["shutdown"] = ["unexpected"]
 
-    entry = await _setup(hass)
+    entry = await _setup(hass, AUTO_APPLY)
 
     assert entry.state is ConfigEntryState.LOADED
     assert writes == []
@@ -121,7 +147,7 @@ async def test_failed_write_is_logged_and_retried_after_the_wait(
     )
 
     with caplog.at_level(logging.INFO):
-        entry = await _setup(hass)
+        entry = await _setup(hass, AUTO_APPLY)
         assert entry.state is ConfigEntryState.LOADED
         assert len(attempts) == 1
         assert "did not take the shutdown settings (refused)" in caplog.text

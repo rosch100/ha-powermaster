@@ -219,6 +219,9 @@
       }
     },
     "switch": {
+      "auto_apply_shutdown_settings": {
+        "name": "Berechnete Herunterfahr-Einstellungen automatisch schreiben"
+      },
       "turn_off_ups": {
         "name": "USV nach dem Herunterfahren des Betriebssystems abschalten"
       },
@@ -248,12 +251,14 @@
       "init": {
         "title": "Automatische Herunterfahr-Einstellungen",
         "data": {
+          "auto_apply_shutdown_settings": "Berechnete Herunterfahr-Einstellungen automatisch schreiben",
           "safety_margin_seconds": "Sicherheitszuschlag (Minuten)",
           "assumed_os_shutdown_seconds": "Angenommene OS-Herunterfahrdauer",
           "turn_off_ups_after_os_shutdown": "USV nach dem Herunterfahren des Betriebssystems abschalten",
           "command_file": "Befehlsdatei"
         },
         "data_description": {
+          "auto_apply_shutdown_settings": "Standardmäßig aus. Wenn aktiv, werden abweichende berechnete Herunterfahr-Einstellungen bei jeder Abfrage geschrieben. Du kannst sie jederzeit mit dem Admin-Dienst apply_recommended_shutdown_settings schreiben.",
           "safety_margin_seconds": "Wird zur angenommenen Herunterfahrzeit addiert. Standard: 3 Minuten.",
           "assumed_os_shutdown_seconds": "Wie lange das Betriebssystem zum Herunterfahren braucht (Eingabe). Zusammen mit dem Sicherheitszuschlag ergibt das die erforderliche Herunterfahrzeit (Soll) für die USV. Standard: 3 Minuten.",
           "turn_off_ups_after_os_shutdown": "USV nach dem Herunterfahren des Betriebssystems abschalten. Entspricht der Einstellung auf der PowerMaster+-Seite.",

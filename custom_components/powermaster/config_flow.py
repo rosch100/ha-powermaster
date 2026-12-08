@@ -22,6 +22,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from .client import PowerMasterAuthError, PowerMasterClient, PowerMasterError, base_url
 from .const import (
     CONF_ASSUMED_OS_SHUTDOWN,
+    CONF_AUTO_APPLY_SHUTDOWN_SETTINGS,
     CONF_COMMAND_FILE,
     CONF_SAFETY_MARGIN,
     CONF_TURN_OFF_UPS,
@@ -32,23 +33,27 @@ from .const import (
 )
 from .shutdown_recommendation import OS_SHUTDOWN_CHOICES
 
+_PASSWORD_SELECTOR = selector.TextSelector(
+    selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
+)
+
 USER_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_HOST): cv.string,
         vol.Optional(CONF_PORT, default=DEFAULT_PORT): cv.port,
         vol.Required(CONF_USERNAME): cv.string,
-        vol.Required(CONF_PASSWORD): cv.string,
+        vol.Required(CONF_PASSWORD): _PASSWORD_SELECTOR,
     }
 )
 
-REAUTH_SCHEMA = vol.Schema({vol.Required(CONF_PASSWORD): cv.string})
+REAUTH_SCHEMA = vol.Schema({vol.Required(CONF_PASSWORD): _PASSWORD_SELECTOR})
 
 # The host is part of every entity ID and unique ID, so it cannot be changed here.
 RECONFIGURE_SCHEMA = vol.Schema(
     {
         vol.Optional(CONF_PORT, default=DEFAULT_PORT): cv.port,
         vol.Required(CONF_USERNAME): cv.string,
-        vol.Required(CONF_PASSWORD): cv.string,
+        vol.Required(CONF_PASSWORD): _PASSWORD_SELECTOR,
     }
 )
 
@@ -64,6 +69,7 @@ _OS_SHUTDOWN_OPTIONS = [
 
 OPTIONS_SCHEMA = vol.Schema(
     {
+        vol.Required(CONF_AUTO_APPLY_SHUTDOWN_SETTINGS): cv.boolean,
         # Form value is minutes; stored option remains seconds (see options step).
         vol.Required(CONF_SAFETY_MARGIN): vol.All(
             vol.Coerce(int), vol.Range(min=0, max=_MAX_SAFETY_MARGIN_MINUTES)
