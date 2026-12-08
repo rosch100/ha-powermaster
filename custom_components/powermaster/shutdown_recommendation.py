@@ -5,7 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Final
 
-from .shutdown_calibration import choice_at_least
+from .const import CONF_ASSUMED_OS_SHUTDOWN, CONF_SAFETY_MARGIN, OS_SHUTDOWN_MEASURED
+from .shutdown_calibration import choice_at_least, os_shutdown_seconds
 from .values import number_from_text, reference_runtime_seconds
 
 # Choices of "Required shutdown time" on the PowerMaster+ shutdown page (seconds).
@@ -79,9 +80,44 @@ def battery_reserve_seconds(
     )
 
 
+def _assumed_os_seconds(data: dict[str, Any], options: dict[str, Any]) -> tuple[int, str]:
+    """Resolve assumed OS shutdown seconds and source from options and measurement."""
+    option = options[CONF_ASSUMED_OS_SHUTDOWN]
+    if option == OS_SHUTDOWN_MEASURED:
+        measured_raw = data.get("measured_os_shutdown_seconds")
+        measured = int(measured_raw) if measured_raw is not None else None
+        return os_shutdown_seconds(
+            None,
+            None,
+            OS_SHUTDOWN_CHOICES,
+            ASSUMED_OS_SHUTDOWN,
+            measured=measured,
+        )
+    return os_shutdown_seconds(
+        int(option),
+        None,
+        OS_SHUTDOWN_CHOICES,
+        ASSUMED_OS_SHUTDOWN,
+    )
+
+
 def recommendation(data: dict[str, Any], options: dict[str, Any]) -> Recommendation:
     """Recommended shutdown time and battery reserve from the coordinator data and options."""
-    required = options["assumed_os_shutdown_seconds"] + options["safety_margin_seconds"]
+    os_seconds, source = _assumed_os_seconds(data, options)
+    if (
+        options[CONF_ASSUMED_OS_SHUTDOWN] == OS_SHUTDOWN_MEASURED
+        and source == "default"
+    ):
+        return Recommendation(
+            shutdown_time=None,
+            battery_reserve=None,
+            problem=(
+                "No measured OS shutdown time is available yet; "
+                "run Start OS shutdown measurement or choose a fixed duration"
+            ),
+        )
+
+    required = os_seconds + options[CONF_SAFETY_MARGIN]
     shutdown_time = os_shutdown_choice(required)
     if shutdown_time is None:
         return Recommendation(

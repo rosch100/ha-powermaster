@@ -16,13 +16,16 @@ CONF_ASSUMED_OS_SHUTDOWN = "assumed_os_shutdown_seconds"
 CONF_TURN_OFF_UPS = "turn_off_ups_after_os_shutdown"
 CONF_COMMAND_FILE = "command_file"
 CONF_AUTO_APPLY_SHUTDOWN_SETTINGS = "auto_apply_shutdown_settings"
+CONF_PING_TARGET = "os_shutdown_ping_target"
 
 DEFAULT_SAFETY_MARGIN = 180
 DEFAULT_ASSUMED_OS_SHUTDOWN = 180
+OS_SHUTDOWN_MEASURED = "measured"
 DEFAULT_TURN_OFF_UPS = True
 # "default" is the only command script the PowerMaster+ offers in its event settings.
 DEFAULT_COMMAND_FILE = "default"
 DEFAULT_AUTO_APPLY_SHUTDOWN_SETTINGS = False
+DEFAULT_PING_TARGET = ""
 
 DEFAULT_OPTIONS: dict[str, Any] = {
     CONF_SAFETY_MARGIN: DEFAULT_SAFETY_MARGIN,
@@ -30,6 +33,7 @@ DEFAULT_OPTIONS: dict[str, Any] = {
     CONF_TURN_OFF_UPS: DEFAULT_TURN_OFF_UPS,
     CONF_COMMAND_FILE: DEFAULT_COMMAND_FILE,
     CONF_AUTO_APPLY_SHUTDOWN_SETTINGS: DEFAULT_AUTO_APPLY_SHUTDOWN_SETTINGS,
+    CONF_PING_TARGET: DEFAULT_PING_TARGET,
 }
 
 SERVICE_APPLY_RECOMMENDED = "apply_recommended_shutdown_settings"
@@ -38,6 +42,7 @@ SERVICE_START_BATTERY_TEST = "start_battery_test"
 SERVICE_START_ALARM_TEST = "start_alarm_test"
 SERVICE_START_RUNTIME_ESTIMATION = "start_runtime_estimation"
 SERVICE_STOP_RUNTIME_ESTIMATION = "stop_runtime_estimation"
+SERVICE_START_OS_SHUTDOWN_MEASUREMENT = "start_os_shutdown_measurement"
 
 # Polling after a battery self-test until PowerMaster+ leaves the processing state.
 BATTERY_TEST_POLL_SECONDS = 5

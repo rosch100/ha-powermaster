@@ -24,10 +24,12 @@ from .const import (
     CONF_ASSUMED_OS_SHUTDOWN,
     CONF_AUTO_APPLY_SHUTDOWN_SETTINGS,
     CONF_COMMAND_FILE,
+    CONF_PING_TARGET,
     CONF_SAFETY_MARGIN,
     CONF_TURN_OFF_UPS,
     DEFAULT_PORT,
     DOMAIN,
+    OS_SHUTDOWN_MEASURED,
     SECONDS_PER_MINUTE,
     options_with_defaults,
 )
@@ -62,10 +64,26 @@ _MAX_SAFETY_MARGIN_MINUTES = OS_SHUTDOWN_CHOICES[-1] // SECONDS_PER_MINUTE
 
 _OS_SHUTDOWN_OPTIONS = [
     selector.SelectOptionDict(
-        value=str(choice), label=f"{choice // SECONDS_PER_MINUTE} min"
-    )
-    for choice in OS_SHUTDOWN_CHOICES
+        value=OS_SHUTDOWN_MEASURED, label=OS_SHUTDOWN_MEASURED
+    ),
+    *(
+        selector.SelectOptionDict(
+            value=str(choice), label=f"{choice // SECONDS_PER_MINUTE} min"
+        )
+        for choice in OS_SHUTDOWN_CHOICES
+    ),
 ]
+
+
+def _os_shutdown_option(value: Any) -> int | str:
+    """Return measured or a valid page choice in seconds."""
+    if value == OS_SHUTDOWN_MEASURED:
+        return OS_SHUTDOWN_MEASURED
+    coerced = int(value)
+    if coerced not in OS_SHUTDOWN_CHOICES:
+        raise vol.Invalid(f"unsupported OS shutdown choice: {value}")
+    return coerced
+
 
 OPTIONS_SCHEMA = vol.Schema(
     {
@@ -79,13 +97,14 @@ OPTIONS_SCHEMA = vol.Schema(
                 selector.SelectSelectorConfig(
                     options=_OS_SHUTDOWN_OPTIONS,
                     mode=selector.SelectSelectorMode.DROPDOWN,
+                    translation_key="os_shutdown_source",
                 )
             ),
-            vol.Coerce(int),
-            vol.In(OS_SHUTDOWN_CHOICES),
+            _os_shutdown_option,
         ),
         vol.Required(CONF_TURN_OFF_UPS): cv.boolean,
         vol.Required(CONF_COMMAND_FILE): vol.All(cv.string, vol.Length(min=1)),
+        vol.Optional(CONF_PING_TARGET, default=""): cv.string,
     }
 )
 

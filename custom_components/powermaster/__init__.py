@@ -19,6 +19,7 @@ from .client import PowerMasterClient, base_url
 from .const import DOMAIN
 from .coordinator import PowerMasterCoordinator
 from .diagnostic_actions import diagnostic_actions_store
+from .os_shutdown_measure import os_shutdown_store
 from .selftest import selftest_store
 from .services import async_register_services
 
@@ -89,3 +90,4 @@ async def async_remove_entry(
     """Remove persisted diagnostic stores when the config entry is deleted."""
     await selftest_store(hass, entry.entry_id).async_remove()
     await diagnostic_actions_store(hass, entry.entry_id).async_remove()
+    await os_shutdown_store(hass, entry.entry_id).async_remove()

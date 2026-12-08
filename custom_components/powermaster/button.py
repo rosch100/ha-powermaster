@@ -14,7 +14,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import PowerMasterConfigEntry
-from .controls import PowerMasterControl
+from .controls import IntegrationControl
 from .coordinator import PowerMasterCoordinator
 from .device import device_info
 from .entity import PowerMasterEntity
@@ -22,6 +22,7 @@ from .services import (
     run_command_test,
     start_alarm_test,
     start_battery_test,
+    start_os_shutdown_measurement,
     start_runtime_estimation,
     stop_runtime_estimation,
 )
@@ -89,11 +90,18 @@ DIAGNOSTIC_BUTTONS: tuple[DiagnosticButtonDescription, ...] = (
 )
 
 
-class RunCommandTestButton(PowerMasterControl, ButtonEntity):
+class RunCommandTestButton(IntegrationControl, ButtonEntity):
     """Runs the command script now; a script that shuts down the host really shuts it down."""
 
     async def async_press(self) -> None:
         await run_command_test(self._entry)
+
+
+class StartOsShutdownMeasurementButton(IntegrationControl, ButtonEntity):
+    """Starts a guided OS shutdown measurement (or ping when a target is set)."""
+
+    async def async_press(self) -> None:
+        await start_os_shutdown_measurement(self._entry)
 
 
 class DiagnosticButton(PowerMasterEntity, ButtonEntity):
@@ -139,6 +147,12 @@ async def async_setup_entry(
         [
             RunCommandTestButton(
                 entry, info, "button_run_command_test", "run_command_test"
+            ),
+            StartOsShutdownMeasurementButton(
+                entry,
+                info,
+                "button_start_os_shutdown_measurement",
+                "start_os_shutdown_measurement",
             ),
             *(
                 DiagnosticButton(entry.runtime_data, entry, description, info)

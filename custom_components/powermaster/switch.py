@@ -14,7 +14,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from . import PowerMasterConfigEntry
 from .client import PowerMasterError
 from .const import CONF_AUTO_APPLY_SHUTDOWN_SETTINGS, CONF_TURN_OFF_UPS
-from .controls import PowerMasterOptionControl
+from .controls import OptionSwitch
 from .coordinator import PowerMasterCoordinator
 from .device import device_info
 from .entity import PowerMasterEntity
@@ -24,25 +24,11 @@ from .schedules import schedule_list, schedule_type_name
 PARALLEL_UPDATES = 1
 
 
-class _OptionSwitch(PowerMasterOptionControl, SwitchEntity):
-    """Boolean option stored on the config entry."""
-
-    @property
-    def is_on(self) -> bool:
-        return bool(self._current)
-
-    async def async_turn_on(self, **kwargs: Any) -> None:
-        self._store(True)
-
-    async def async_turn_off(self, **kwargs: Any) -> None:
-        self._store(False)
-
-
-class TurnOffUpsSwitch(_OptionSwitch):
+class TurnOffUpsSwitch(OptionSwitch):
     """Whether PowerMaster+ switches the UPS off after the OS shutdown."""
 
 
-class AutoApplyShutdownSettingsSwitch(_OptionSwitch):
+class AutoApplyShutdownSettingsSwitch(OptionSwitch):
     """Write calculated shutdown settings automatically when the device differs."""
 
 

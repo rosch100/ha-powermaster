@@ -12,7 +12,7 @@ from custom_components.powermaster.client import (
     SHUTDOWN_SETTINGS_PATH,
     PowerMasterError,
 )
-from custom_components.powermaster.const import DEFAULT_OPTIONS
+from custom_components.powermaster.const import DEFAULT_OPTIONS, OS_SHUTDOWN_MEASURED
 from custom_components.powermaster.services import build_shutdown_values
 from custom_components.powermaster.shutdown_recommendation import (
     OS_SHUTDOWN_CHOICES,
@@ -156,6 +156,32 @@ def test_recommendation_refuses_times_above_the_maximum() -> None:
     assert result.shutdown_time is None
     assert result.problem is not None
     assert str(OS_SHUTDOWN_CHOICES[-1]) in result.problem
+
+
+def test_recommendation_uses_measured_os_shutdown() -> None:
+    data = _data()
+    data["measured_os_shutdown_seconds"] = "61"
+    options = {
+        **DEFAULT_OPTIONS,
+        "assumed_os_shutdown_seconds": OS_SHUTDOWN_MEASURED,
+    }
+    result = recommendation(data, options)
+
+    # 120 s measured choice + 180 s margin -> 300 s
+    assert result.shutdown_time == 300
+    assert result.problem is None
+
+
+def test_recommendation_refuses_missing_measurement() -> None:
+    options = {
+        **DEFAULT_OPTIONS,
+        "assumed_os_shutdown_seconds": OS_SHUTDOWN_MEASURED,
+    }
+    result = recommendation(_data(), options)
+
+    assert result.shutdown_time is None
+    assert result.problem is not None
+    assert "measured" in result.problem.lower()
 
 
 def test_service_values_come_from_the_recommendation() -> None:
