@@ -73,9 +73,7 @@ class PowerMasterCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if self._actions_state is None:
             stored = await self._actions_store.async_load()
             self._actions_state = (
-                stored
-                if isinstance(stored, dict)
-                else empty_diagnostic_actions_state()
+                stored if isinstance(stored, dict) else empty_diagnostic_actions_state()
             )
         return self._actions_state
 
