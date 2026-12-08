@@ -493,6 +493,13 @@ _SHUTDOWN_SENSORS: tuple[PMSensorDescription, ...] = (
         entity_registry_enabled_default=True,
     ),
     _duration_sensor(
+        key="measured_os_shutdown_seconds",
+        translation_key="measured_os_shutdown_seconds",
+        value_fn=lambda d: number_from_text(d.get("measured_os_shutdown_seconds")),
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=True,
+    ),
+    _duration_sensor(
         key="battery_reserve",
         translation_key="battery_reserve",
         value_fn=lambda d: d["recommendation"]["battery_reserve"],

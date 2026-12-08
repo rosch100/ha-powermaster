@@ -45,3 +45,11 @@ stop_runtime_estimation:
       selector:
         config_entry:
           integration: powermaster
+
+start_os_shutdown_measurement:
+  fields:
+    entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: powermaster

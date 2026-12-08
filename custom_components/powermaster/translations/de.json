@@ -149,6 +149,9 @@
       "recommended_shutdown_time": {
         "name": "Erforderliche Herunterfahrzeit (Soll)"
       },
+      "measured_os_shutdown_seconds": {
+        "name": "Gemessene OS-Abschaltzeit"
+      },
       "battery_reserve": {
         "name": "Geschätzte Restlaufzeit bis schwache Batterie"
       },
@@ -184,6 +187,9 @@
       "run_command_test": {
         "name": "Befehlsdatei-Test starten"
       },
+      "start_os_shutdown_measurement": {
+        "name": "OS-Abschaltzeit messen"
+      },
       "start_battery_test": {
         "name": "Batterietest starten"
       },
@@ -206,6 +212,7 @@
       "assumed_os_shutdown": {
         "name": "Angenommene OS-Herunterfahrdauer",
         "state": {
+          "measured": "Aus Messung",
           "60": "1 min",
           "120": "2 min",
           "180": "3 min",
@@ -232,6 +239,25 @@
     "text": {
       "command_file": {
         "name": "Befehlsdatei"
+      },
+      "os_shutdown_ping_target": {
+        "name": "Ping-Ziel für OS-Abschaltzeit-Messung"
+      }
+    }
+  },
+  "selector": {
+    "os_shutdown_source": {
+      "options": {
+        "measured": "Aus Messung",
+        "60": "1 min",
+        "120": "2 min",
+        "180": "3 min",
+        "300": "5 min",
+        "600": "10 min",
+        "900": "15 min",
+        "1200": "20 min",
+        "1500": "25 min",
+        "1800": "30 min"
       }
     }
   },
@@ -255,14 +281,16 @@
           "safety_margin_seconds": "Sicherheitszuschlag (Minuten)",
           "assumed_os_shutdown_seconds": "Angenommene OS-Herunterfahrdauer",
           "turn_off_ups_after_os_shutdown": "USV nach dem Herunterfahren des Betriebssystems abschalten",
-          "command_file": "Befehlsdatei"
+          "command_file": "Befehlsdatei",
+          "os_shutdown_ping_target": "Ping-Ziel für OS-Abschaltzeit-Messung"
         },
         "data_description": {
           "auto_apply_shutdown_settings": "Standardmäßig aus. Wenn aktiv, werden abweichende berechnete Herunterfahr-Einstellungen bei jeder Abfrage geschrieben. Du kannst sie jederzeit mit dem Admin-Dienst apply_recommended_shutdown_settings schreiben.",
           "safety_margin_seconds": "Wird zur angenommenen Herunterfahrzeit addiert. Standard: 3 Minuten.",
-          "assumed_os_shutdown_seconds": "Wie lange das Betriebssystem zum Herunterfahren braucht (Eingabe). Zusammen mit dem Sicherheitszuschlag ergibt das die erforderliche Herunterfahrzeit (Soll) für die USV. Standard: 3 Minuten.",
+          "assumed_os_shutdown_seconds": "Wie lange das Betriebssystem zum Herunterfahren braucht. Wähle „Aus Messung“ für einen Messwert. Zusammen mit dem Sicherheitszuschlag ergibt das die erforderliche Herunterfahrzeit (Soll). Standard: 3 Minuten.",
           "turn_off_ups_after_os_shutdown": "USV nach dem Herunterfahren des Betriebssystems abschalten. Entspricht der Einstellung auf der PowerMaster+-Seite.",
-          "command_file": "Befehlsdatei, die der Dienst für den Befehlsdatei-Test ausführt. Standard: default."
+          "command_file": "Befehlsdatei, die der Dienst für den Befehlsdatei-Test ausführt. Standard: default.",
+          "os_shutdown_ping_target": "Optional. Wenn gesetzt, pinged „OS-Abschaltzeit messen“ dieses Ziel, bis es unerreichbar ist. Leer lassen für geführte/HassOS-Messung."
         }
       }
     }
@@ -325,6 +353,16 @@
         "entry_id": {
           "name": "Konfigurationseintrag",
           "description": "Der Integrationseintrag, dessen USV die Laufzeitschätzung stoppen soll."
+        }
+      }
+    },
+    "start_os_shutdown_measurement": {
+      "name": "OS-Abschaltzeit-Messung starten",
+      "description": "Unter HassOS werden Host-Logs des vorherigen Boots genutzt, wenn verfügbar. Sonst geführte Messung oder Ping bis das konfigurierte Ziel unerreichbar ist.",
+      "fields": {
+        "entry_id": {
+          "name": "Konfigurationseintrag",
+          "description": "Der Integrationseintrag, der die gemessene OS-Abschaltzeit speichert."
         }
       }
     }

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 from dataclasses import asdict
@@ -25,6 +26,17 @@ from .diagnostic_actions import (
     diagnostic_actions_store,
     empty_diagnostic_actions_state,
 )
+from .os_shutdown_measure import (
+    async_complete_guided_if_pending,
+    async_load_measurement_state,
+    async_mark_guided_pending,
+    async_progress_ping_measurement,
+    async_start_ping_measurement,
+    async_try_record_from_host_logs,
+    measurement_sensor_values,
+    os_shutdown_store,
+)
+from .os_shutdown_measurement import empty_measurement_state
 from .selftest import (
     empty_selftest_state,
     outcome_from_readings,
@@ -60,6 +72,11 @@ class PowerMasterCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._selftest_state: dict[str, Any] | None = None
         self._actions_store = diagnostic_actions_store(hass, entry.entry_id)
         self._actions_state: dict[str, Any] | None = None
+        self._os_shutdown_store = os_shutdown_store(hass, entry.entry_id)
+        self._os_shutdown_state: dict[str, Any] | None = None
+        self._os_shutdown_logs_checked = False
+        # One measurement update at a time: poll and start share this lock.
+        self._os_shutdown_lock = asyncio.Lock()
 
     async def _async_load_selftest_state(self) -> dict[str, Any]:
         if self._selftest_state is None:
@@ -143,6 +160,12 @@ class PowerMasterCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         await self.async_record_selftest_from_data(data)
         data["selftest"] = await self._async_load_selftest_state()
         data["diagnostic_actions"] = await self._async_load_actions_state()
+        try:
+            measurement = await self._async_refresh_os_shutdown_measurement()
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.warning("OS shutdown measurement refresh failed: %s", err)
+            measurement = self._os_shutdown_state or empty_measurement_state()
+        data.update(measurement_sensor_values(measurement))
 
         try:
             result = recommendation(
@@ -209,3 +232,57 @@ class PowerMasterCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             values.shutdown_time_seconds,
             values.turn_off_ups,
         )
+
+    async def _async_load_os_shutdown_state(self) -> dict[str, Any]:
+        if self._os_shutdown_state is None:
+            self._os_shutdown_state = await async_load_measurement_state(
+                self._os_shutdown_store
+            )
+        return self._os_shutdown_state
+
+    async def _async_refresh_os_shutdown_measurement(self) -> dict[str, Any]:
+        """Load measurement; on HassOS try host logs once or when a guided run is pending."""
+        async with self._os_shutdown_lock:
+            state = await self._async_load_os_shutdown_state()
+            if state.get("pending") and state.get("ping_target"):
+                state = await async_progress_ping_measurement(
+                    self._os_shutdown_store, state
+                )
+                self._os_shutdown_state = state
+                return state
+            state = await async_complete_guided_if_pending(
+                self.hass,
+                self._os_shutdown_store,
+                state,
+                source="custom.powermaster",
+            )
+            self._os_shutdown_state = state
+            if state.get("seconds") is not None and not state.get("pending"):
+                return state
+            if self._os_shutdown_logs_checked and not state.get("pending"):
+                return state
+            updated = await async_try_record_from_host_logs(
+                self.hass,
+                self._os_shutdown_store,
+                state,
+                source="custom.powermaster",
+            )
+            self._os_shutdown_logs_checked = True
+            self._os_shutdown_state = updated
+            return updated
+
+    async def async_start_os_shutdown_measurement(
+        self, *, ping_target: str | None = None
+    ) -> None:
+        """Start a guided measurement or arm a ping observer (progressed on polls)."""
+        async with self._os_shutdown_lock:
+            state = await self._async_load_os_shutdown_state()
+            if ping_target:
+                self._os_shutdown_state = await async_start_ping_measurement(
+                    self._os_shutdown_store, state, ping_target
+                )
+                return
+            self._os_shutdown_state = await async_mark_guided_pending(
+                self._os_shutdown_store, state
+            )
+            self._os_shutdown_logs_checked = False

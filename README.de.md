@@ -64,11 +64,13 @@ Weitere Entitäten (nicht in der Sensortabelle):
 |---|---|---|
 | Buttons: Batterietest starten, Alarmtest starten, Laufzeitschätzung starten / stoppen | Diagnose | aktiv |
 | Button: Befehlsdatei-Test starten | Konfiguration | aktiv |
+| Button: OS-Abschaltzeit messen | Konfiguration | aktiv |
 | Schalter: USV nach dem Herunterfahren des Betriebssystems abschalten | Konfiguration | aktiv |
 | Schalter: Geplantes Herunterfahren aktiv (…) (einer pro Plan) | Konfiguration | aktiv |
 | Zahl: Sicherheitszuschlag | Konfiguration | aktiv |
 | Auswahl: Angenommene OS-Herunterfahrdauer | Konfiguration | aktiv |
 | Text: Befehlsdatei | Konfiguration | aktiv |
+| Text: Ping-Ziel für OS-Abschaltzeit-Messung | Konfiguration | deaktiviert |
 
 Dauer-Sensoren speichern die native Einheit in Sekunden (bzw. Tagen beim Selbsttest-Intervall). Home Assistant kann sie über `suggested_unit_of_measurement` in Minuten oder Tagen anzeigen.
 
@@ -128,6 +130,7 @@ Alle Dienste erwarten den Konfigurationseintrag (`entry_id`). Aufruf unter **Ent
 | Dienst | Wirkung |
 |---|---|
 | `powermaster.apply_recommended_shutdown_settings` | Schreibt die berechnete Herunterfahrzeit und „USV nach dem Herunterfahren abschalten“, liest sie zurück, aktualisiert vorher. Schreibt nichts, wenn die Reserve nicht reicht oder keine Laufzeit-Referenz vorliegt (zuerst Laufzeitschätzung oder Batterietest). Ist der Schreibvorgang nicht prüfbar, meldet der Dienst das; dann in der PowerMaster+-Oberfläche nachsehen. |
+| `powermaster.start_os_shutdown_measurement` | Startet eine geführte OS-Abschaltzeit-Messung oder pinged das konfigurierte Ziel bis unerreichbar. Unter Home Assistant OS werden Host-Logs des vorherigen Boots genutzt, wenn verfügbar. Button: **OS-Abschaltzeit messen**. |
 | `powermaster.run_command_test` | Führt die Befehlsdatei aus den Optionen einmal aus. Die Datei kann den Host herunterfahren. Der Button **Befehlsdatei-Test starten** tut dasselbe für Nutzer mit Entitätssteuerung. |
 | `powermaster.start_battery_test` | Startet den Batterie-Selbsttest; nach Erfolg wird die Restlaufzeit für die Herunterfahr-Reserve gespeichert, wenn noch keine Kalibrierung vorliegt. Button: **Batterietest starten**. |
 | `powermaster.start_alarm_test` | Startet den Alarm-/Summer-Test. Button: **Alarmtest starten**. |
@@ -140,15 +143,16 @@ Alle Dienste erwarten den Konfigurationseintrag (`entry_id`). Aufruf unter **Ent
 
 - **Berechnete Herunterfahr-Einstellungen automatisch schreiben**: standardmäßig aus. Wenn aktiv, werden abweichende berechnete Einstellungen bei jeder Abfrage geschrieben.
 - **Sicherheitszuschlag (Minuten)**: wird zur angenommenen OS-Herunterfahrdauer addiert. Standard: 3 min. Maximal: 30 min.
-- **Angenommene OS-Herunterfahrdauer**: wie lange das Betriebssystem zum Herunterfahren braucht (Eingabe für den Sollwert). Standard: 3 min. Auswahl: 1–30 min (gleiche Stufen wie auf der PowerMaster+-Seite).
+- **Angenommene OS-Herunterfahrdauer**: wie lange das Betriebssystem zum Herunterfahren braucht (Eingabe für den Sollwert). Standard: 3 min. Auswahl: **Aus Messung** oder 1–30 min (gleiche Stufen wie auf der PowerMaster+-Seite). Unter Home Assistant OS werden die Host-Logs des vorherigen Boots über den Supervisor ausgewertet, wenn möglich; sonst **OS-Abschaltzeit messen** (geführter Lauf oder optional Ping eines externen Ziels bis unerreichbar — nur Untergrenze). Der Diagnose-Sensor **Gemessene OS-Abschaltzeit** zeigt den gespeicherten Wert.
 - **USV nach dem Herunterfahren abschalten**: dieselbe Einstellung wie auf der Seite von PowerMaster+. Standard: an.
 - **Befehlsdatei**: die Befehlsdatei, die der Dienst für den Befehlsdatei-Test ausführt. Standard: `default`.
+- **Ping-Ziel für OS-Abschaltzeit-Messung**: optionaler Host für den Ping-Beobachter. Leer lassen für geführte/HassOS-Messung.
 
-Dieselben Optionen gibt es als Entitäten in der Kategorie Konfiguration: die Schalter **Berechnete Herunterfahr-Einstellungen automatisch schreiben** und **USV nach dem Herunterfahren des Betriebssystems abschalten**, die Zahl-Entität **Sicherheitszuschlag**, die Auswahl **Angenommene OS-Herunterfahrdauer** und das Textfeld **Befehlsdatei**. Eine Änderung lädt die Integration neu und berechnet die erforderliche Herunterfahrzeit (Soll) neu.
+Dieselben Optionen gibt es als Entitäten in der Kategorie Konfiguration: die Schalter **Berechnete Herunterfahr-Einstellungen automatisch schreiben** und **USV nach dem Herunterfahren des Betriebssystems abschalten**, die Zahl-Entität **Sicherheitszuschlag**, die Auswahl **Angenommene OS-Herunterfahrdauer** sowie die Textfelder **Befehlsdatei** und **Ping-Ziel für OS-Abschaltzeit-Messung** (standardmäßig deaktiviert). Eine Änderung lädt die Integration neu und berechnet die erforderliche Herunterfahrzeit (Soll) neu.
 
 ## Einschränkungen
 
-- Schreibt die zwei Herunterfahr-Einstellungen an der USV: wenn automatisches Schreiben aktiv ist und das Gerät abweicht, oder wenn du den Dienst `apply_recommended_shutdown_settings` aufrufst. Die Optionen schreibt sie in ihre eigene Konfiguration, wenn du die Entitäten oder die Optionen änderst. Der Befehlsdatei-Test führt die konfigurierte Befehlsdatei aus. Die Diagnose-Buttons/Dienste starten bzw. stoppen Batterietest, Alarmtest und Laufzeitschätzung. Jeder Schalter **Geplantes Herunterfahren aktiv** schreibt das `active`-Flag dieses Plans in PowerMaster+. Keine anderen Steuerbefehle (Geräte anlegen/ändern bleibt in der PowerMaster+-Oberfläche).
+- Schreibt die zwei Herunterfahr-Einstellungen an der USV: wenn automatisches Schreiben aktiv ist und das Gerät abweicht, oder wenn du den Dienst `apply_recommended_shutdown_settings` aufrufst. Die Optionen schreibt sie in ihre eigene Konfiguration, wenn du die Entitäten oder die Optionen änderst. Der Befehlsdatei-Test führt die konfigurierte Befehlsdatei aus. Die Diagnose-Buttons/Dienste starten bzw. stoppen Batterietest, Alarmtest und Laufzeitschätzung. **OS-Abschaltzeit messen** startet eine geführte oder Ping-Messung. Jeder Schalter **Geplantes Herunterfahren aktiv** schreibt das `active`-Flag dieses Plans in PowerMaster+. Keine anderen Steuerbefehle (Geräte anlegen/ändern bleibt in der PowerMaster+-Oberfläche).
 - Das Anmeldeverfahren ist aus der Weboberfläche von PowerMaster+ abgeleitet und kann sich mit einem Update von PowerMaster+ ändern.
 
 ## Unterstützte Geräte

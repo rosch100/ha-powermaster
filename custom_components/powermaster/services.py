@@ -18,12 +18,14 @@ from .const import (
     BATTERY_TEST_POLL_ATTEMPTS,
     BATTERY_TEST_POLL_SECONDS,
     CONF_COMMAND_FILE,
+    CONF_PING_TARGET,
     CONF_TURN_OFF_UPS,
     DOMAIN,
     SERVICE_APPLY_RECOMMENDED,
     SERVICE_RUN_COMMAND_TEST,
     SERVICE_START_ALARM_TEST,
     SERVICE_START_BATTERY_TEST,
+    SERVICE_START_OS_SHUTDOWN_MEASUREMENT,
     SERVICE_START_RUNTIME_ESTIMATION,
     SERVICE_STOP_RUNTIME_ESTIMATION,
     options_with_defaults,
@@ -190,6 +192,21 @@ async def stop_runtime_estimation(entry: ConfigEntry[PowerMasterCoordinator]) ->
     )
 
 
+async def start_os_shutdown_measurement(
+    entry: ConfigEntry[PowerMasterCoordinator],
+) -> None:
+    """Start guided OS shutdown measurement, or ping when a target is configured."""
+    coordinator = entry.runtime_data
+    ping_target = options_with_defaults(entry.options).get(CONF_PING_TARGET) or None
+    if isinstance(ping_target, str):
+        ping_target = ping_target.strip() or None
+    try:
+        await coordinator.async_start_os_shutdown_measurement(ping_target=ping_target)
+    except ValueError as err:
+        raise ServiceValidationError(str(err)) from err
+    await coordinator.async_request_refresh()
+
+
 def async_register_services(hass: HomeAssistant) -> None:
     """Register the PowerMaster+ services (once per Home Assistant start).
 
@@ -215,6 +232,11 @@ def async_register_services(hass: HomeAssistant) -> None:
     async def _stop_runtime(call: ServiceCall) -> None:
         await stop_runtime_estimation(_loaded_entry(hass, call.data[ATTR_ENTRY_ID]))
 
+    async def _start_measurement(call: ServiceCall) -> None:
+        await start_os_shutdown_measurement(
+            _loaded_entry(hass, call.data[ATTR_ENTRY_ID])
+        )
+
     for service, handler in (
         (SERVICE_APPLY_RECOMMENDED, _apply),
         (SERVICE_RUN_COMMAND_TEST, _run_test),
@@ -222,6 +244,7 @@ def async_register_services(hass: HomeAssistant) -> None:
         (SERVICE_START_ALARM_TEST, _alarm),
         (SERVICE_START_RUNTIME_ESTIMATION, _start_runtime),
         (SERVICE_STOP_RUNTIME_ESTIMATION, _stop_runtime),
+        (SERVICE_START_OS_SHUTDOWN_MEASUREMENT, _start_measurement),
     ):
         async_register_admin_service(
             hass, DOMAIN, service, handler, schema=SERVICE_SCHEMA

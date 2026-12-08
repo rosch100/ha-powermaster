@@ -149,6 +149,9 @@
       "recommended_shutdown_time": {
         "name": "Required shutdown time (target)"
       },
+      "measured_os_shutdown_seconds": {
+        "name": "Measured OS shutdown time"
+      },
       "battery_reserve": {
         "name": "Estimated runtime until low battery"
       },
@@ -184,6 +187,9 @@
       "run_command_test": {
         "name": "Run command file test"
       },
+      "start_os_shutdown_measurement": {
+        "name": "Start OS shutdown measurement"
+      },
       "start_battery_test": {
         "name": "Start battery test"
       },
@@ -206,6 +212,7 @@
       "assumed_os_shutdown": {
         "name": "Assumed OS shutdown duration",
         "state": {
+          "measured": "From measurement",
           "60": "1 min",
           "120": "2 min",
           "180": "3 min",
@@ -232,6 +239,25 @@
     "text": {
       "command_file": {
         "name": "Command file"
+      },
+      "os_shutdown_ping_target": {
+        "name": "Ping target for OS shutdown measurement"
+      }
+    }
+  },
+  "selector": {
+    "os_shutdown_source": {
+      "options": {
+        "measured": "From measurement",
+        "60": "1 min",
+        "120": "2 min",
+        "180": "3 min",
+        "300": "5 min",
+        "600": "10 min",
+        "900": "15 min",
+        "1200": "20 min",
+        "1500": "25 min",
+        "1800": "30 min"
       }
     }
   },
@@ -255,14 +281,16 @@
           "safety_margin_seconds": "Safety margin (minutes)",
           "assumed_os_shutdown_seconds": "Assumed OS shutdown duration",
           "turn_off_ups_after_os_shutdown": "Switch off the UPS after the OS shutdown",
-          "command_file": "Command file"
+          "command_file": "Command file",
+          "os_shutdown_ping_target": "Ping target for OS shutdown measurement"
         },
         "data_description": {
           "auto_apply_shutdown_settings": "Off by default. When enabled, differing calculated shutdown settings are written on each poll. You can always write them with the admin service apply_recommended_shutdown_settings.",
           "safety_margin_seconds": "Added to the assumed OS shutdown time. Default: 3 minutes.",
-          "assumed_os_shutdown_seconds": "How long the operating system needs to shut down (input). Together with the safety margin this becomes the required shutdown time (target) written to the UPS. Default: 3 minutes.",
+          "assumed_os_shutdown_seconds": "How long the operating system needs to shut down (input). Choose From measurement to use a measured value. Together with the safety margin this becomes the required shutdown time (target). Default: 3 minutes.",
           "turn_off_ups_after_os_shutdown": "Switch off the UPS after the OS shutdown. Same setting as on the PowerMaster+ page.",
-          "command_file": "Command file that the command file test service runs. Default: default."
+          "command_file": "Command file that the command file test service runs. Default: default.",
+          "os_shutdown_ping_target": "Optional. When set, Start OS shutdown measurement pings this host until unreachable. Leave empty for guided/HassOS journal measurement."
         }
       }
     }
@@ -325,6 +353,16 @@
         "entry_id": {
           "name": "Config entry",
           "description": "The integration entry whose UPS should stop the runtime estimation."
+        }
+      }
+    },
+    "start_os_shutdown_measurement": {
+      "name": "Start OS shutdown measurement",
+      "description": "On HassOS, host logs of the previous boot are used when available. Otherwise starts a guided measurement, or pings the configured target until unreachable.",
+      "fields": {
+        "entry_id": {
+          "name": "Config entry",
+          "description": "The integration entry that stores the measured OS shutdown time."
         }
       }
     }

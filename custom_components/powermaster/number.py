@@ -10,7 +10,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import PowerMasterConfigEntry
 from .const import CONF_SAFETY_MARGIN, SECONDS_PER_MINUTE
-from .controls import PowerMasterOptionControl
+from .controls import OptionControl
 from .device import device_info
 from .shutdown_recommendation import OS_SHUTDOWN_CHOICES
 
@@ -22,7 +22,7 @@ MIN_SAFETY_MARGIN_MINUTES = 0
 MAX_SAFETY_MARGIN_MINUTES = OS_SHUTDOWN_CHOICES[-1] // SECONDS_PER_MINUTE
 
 
-class SafetyMarginNumber(PowerMasterOptionControl, NumberEntity):
+class SafetyMarginNumber(OptionControl, NumberEntity):
     """Minutes added to the assumed OS shutdown time."""
 
     _attr_mode = NumberMode.BOX
