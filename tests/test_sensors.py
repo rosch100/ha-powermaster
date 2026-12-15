@@ -436,7 +436,7 @@ def test_shutdown_name_pair_is_soll_versus_ups() -> None:
     select = json.loads((TRANSLATIONS / "de.json").read_text(encoding="utf-8"))[
         "entity"
     ]["select"]["assumed_os_shutdown"]["name"]
-    assert select == "Angenommene OS-Herunterfahrdauer"
+    assert select == "Angenommene Herunterfahrdauer des Betriebssystems"
     assert "Erforderliche" not in select
 
 
