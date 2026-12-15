@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Connect PowerMaster+",
-        "description": "Enter the address of the PowerMaster+ web service and an administrator account.",
+        "description": "Enter hostname, IP address, or PowerMaster+ URL, plus port and administrator account. Scheme and path in the address are stripped automatically.",
         "data": {
           "host": "Host",
           "port": "Port",

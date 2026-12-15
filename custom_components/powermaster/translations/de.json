@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "PowerMaster+ verbinden",
-        "description": "Gib die Adresse des PowerMaster+-Webdienstes und ein Administratorkonto ein.",
+        "description": "Hostname, IP-Adresse oder PowerMaster+-URL, Port und Administratorkonto. Schema und Pfad in der Adresse werden automatisch entfernt.",
         "data": {
           "host": "Host",
           "port": "Port",
@@ -150,7 +150,7 @@
         "name": "Erforderliche Herunterfahrzeit (Soll)"
       },
       "measured_os_shutdown_seconds": {
-        "name": "Gemessene OS-Abschaltzeit"
+        "name": "Gemessene Betriebssystem-Abschaltzeit"
       },
       "battery_reserve": {
         "name": "Geschätzte Restlaufzeit bis schwache Batterie"
@@ -188,7 +188,7 @@
         "name": "Befehlsdatei-Test starten"
       },
       "start_os_shutdown_measurement": {
-        "name": "OS-Abschaltzeit messen"
+        "name": "Betriebssystem-Abschaltzeit messen"
       },
       "report_tested_device": {
         "name": "Getestetes Gerät melden"
@@ -213,7 +213,7 @@
     },
     "select": {
       "assumed_os_shutdown": {
-        "name": "Angenommene OS-Herunterfahrdauer",
+        "name": "Angenommene Herunterfahrdauer des Betriebssystems",
         "state": {
           "measured": "Aus Messung",
           "60": "1 min",
@@ -244,7 +244,7 @@
         "name": "Befehlsdatei"
       },
       "os_shutdown_ping_target": {
-        "name": "Ping-Ziel für OS-Abschaltzeit-Messung"
+        "name": "Ping-Ziel für Betriebssystem-Abschaltzeit-Messung"
       }
     }
   },
@@ -282,10 +282,10 @@
         "data": {
           "auto_apply_shutdown_settings": "Berechnete Herunterfahr-Einstellungen automatisch schreiben",
           "safety_margin_seconds": "Sicherheitszuschlag (Minuten)",
-          "assumed_os_shutdown_seconds": "Angenommene OS-Herunterfahrdauer",
+          "assumed_os_shutdown_seconds": "Angenommene Herunterfahrdauer des Betriebssystems",
           "turn_off_ups_after_os_shutdown": "USV nach dem Herunterfahren des Betriebssystems abschalten",
           "command_file": "Befehlsdatei",
-          "os_shutdown_ping_target": "Ping-Ziel für OS-Abschaltzeit-Messung"
+          "os_shutdown_ping_target": "Ping-Ziel für Betriebssystem-Abschaltzeit-Messung"
         },
         "data_description": {
           "auto_apply_shutdown_settings": "Standardmäßig aus. Wenn aktiv, werden abweichende berechnete Herunterfahr-Einstellungen bei jeder Abfrage geschrieben. Du kannst sie jederzeit mit dem Admin-Dienst apply_recommended_shutdown_settings schreiben.",
@@ -293,7 +293,7 @@
           "assumed_os_shutdown_seconds": "Wie lange das Betriebssystem zum Herunterfahren braucht. Wähle „Aus Messung“ für einen Messwert. Zusammen mit dem Sicherheitszuschlag ergibt das die erforderliche Herunterfahrzeit (Soll). Standard: 3 Minuten.",
           "turn_off_ups_after_os_shutdown": "USV nach dem Herunterfahren des Betriebssystems abschalten. Entspricht der Einstellung auf der PowerMaster+-Seite.",
           "command_file": "Befehlsdatei, die der Dienst für den Befehlsdatei-Test ausführt. Standard: default.",
-          "os_shutdown_ping_target": "Optional. Wenn gesetzt, pinged „OS-Abschaltzeit messen“ dieses Ziel, bis es unerreichbar ist. Leer lassen für geführte/HassOS-Messung."
+          "os_shutdown_ping_target": "Optional. Wenn gesetzt, pinged „Betriebssystem-Abschaltzeit messen“ dieses Ziel, bis es unerreichbar ist. Leer lassen für geführte/HassOS-Messung."
         }
       }
     }
@@ -360,12 +360,12 @@
       }
     },
     "start_os_shutdown_measurement": {
-      "name": "OS-Abschaltzeit-Messung starten",
+      "name": "Betriebssystem-Abschaltzeit-Messung starten",
       "description": "Unter HassOS werden Host-Logs des vorherigen Boots genutzt, wenn verfügbar. Sonst geführte Messung oder Ping bis das konfigurierte Ziel unerreichbar ist.",
       "fields": {
         "entry_id": {
           "name": "Konfigurationseintrag",
-          "description": "Der Integrationseintrag, der die gemessene OS-Abschaltzeit speichert."
+          "description": "Der Integrationseintrag, der die gemessene Betriebssystem-Abschaltzeit speichert."
         }
       }
     },

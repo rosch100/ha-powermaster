@@ -91,7 +91,7 @@ Writable on the UPS from Home Assistant: the two automatic shutdown settings, ea
 ## Setup
 
 1. Open **Settings → Devices & services → Add integration** and choose **PowerMaster+**.
-2. Enter the host (for example `192.168.254.3`), the port (`3052`), and the username and password of a PowerMaster+ administrator account.
+2. Enter the host (hostname, IP, or PowerMaster+ URL — scheme/path are stripped), the port (`3052`), and the username and password of a PowerMaster+ administrator account.
 
 If the login fails later (for example after a password change), Home Assistant asks for the new password. Port, username and password can be changed later with **Reconfigure** on the entry.
 

@@ -9,11 +9,13 @@ from __future__ import annotations
 
 import asyncio
 import functools
+import ipaddress
 import json
 import random
 import string
 from collections.abc import Awaitable, Callable
 from typing import Any, Concatenate
+from urllib.parse import urlparse
 
 import aiohttp
 from cryptography.hazmat.primitives import padding
@@ -104,9 +106,47 @@ def _serialized[**P, T](
     return wrapper
 
 
+def normalize_host(host: str) -> str:
+    """Strip scheme/path/port from user input; bracket IPv6 for URLs."""
+    value = host.strip()
+    if not value:
+        return value
+    if "://" in value:
+        parsed = urlparse(value)
+        if parsed.hostname:
+            value = parsed.hostname
+        else:
+            value = value.split("://", 1)[1]
+    if "/" in value.split("]")[-1]:
+        value = value.split("/")[0]
+    if value.startswith("["):
+        close = value.find("]")
+        if close != -1:
+            rest = value[close + 1 :]
+            if not rest or (rest.startswith(":") and rest[1:].isdigit()):
+                value = value[1:close]
+    elif value.count(":") == 1:
+        host_part, _, port_part = value.rpartition(":")
+        if port_part.isdigit():
+            value = host_part
+    candidate = value.strip().strip("[]")
+    try:
+        parsed_ip = ipaddress.ip_address(candidate)
+    except ValueError:
+        return candidate
+    if parsed_ip.version == 6:
+        return f"[{parsed_ip.compressed}]"
+    return str(parsed_ip)
+
+
+def host_unique_id(host: str) -> str:
+    """Config-entry unique_id for a host after normalization."""
+    return normalize_host(host).lower()
+
+
 def base_url(host: str, port: int) -> str:
     """Base URL of the local PowerMaster+ web service."""
-    return f"http://{host}:{port}/local/"
+    return f"http://{normalize_host(host)}:{port}/local/"
 
 
 def _aes_encrypt(text: str, key: str) -> str:

@@ -12,10 +12,11 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryError
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .client import PowerMasterClient, base_url
+from .client import PowerMasterClient, base_url, host_unique_id, normalize_host
 from .const import DOMAIN
 from .coordinator import PowerMasterCoordinator
 from .diagnostic_actions import diagnostic_actions_store
@@ -41,8 +42,80 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     return True
 
 
+def _async_migrate_host_derived_ids(
+    hass: HomeAssistant,
+    entry: PowerMasterConfigEntry,
+    old_host: str,
+    new_host: str,
+) -> None:
+    """Rewrite entity/device IDs that embed the config host string."""
+    if old_host == new_host:
+        return
+    entity_registry = er.async_get(hass)
+    for reg_entry in er.async_entries_for_config_entry(
+        entity_registry, entry.entry_id
+    ):
+        if old_host not in reg_entry.unique_id:
+            continue
+        new_uid = reg_entry.unique_id.replace(old_host, new_host, 1)
+        if new_uid != reg_entry.unique_id:
+            entity_registry.async_update_entity(
+                reg_entry.entity_id, new_unique_id=new_uid
+            )
+    device_registry = dr.async_get(hass)
+    for device in device_registry.devices.get_devices_for_config_entry_id(
+        entry.entry_id
+    ):
+        new_identifiers: set[tuple[str, str]] = set()
+        changed = False
+        for ident_domain, ident in device.identifiers:
+            if old_host in ident:
+                new_identifiers.add(
+                    (ident_domain, ident.replace(old_host, new_host, 1))
+                )
+                changed = True
+            else:
+                new_identifiers.add((ident_domain, ident))
+        if changed:
+            device_registry.async_update_device(
+                device.id, new_identifiers=new_identifiers
+            )
+
+
+def _async_reconcile_host_identity(
+    hass: HomeAssistant, entry: PowerMasterConfigEntry
+) -> str:
+    """Rewrite host/unique_id to normalized form; return host before rewrite."""
+    raw_host = str(entry.data[CONF_HOST])
+    normalized = normalize_host(raw_host)
+    wanted_uid = host_unique_id(normalized)
+    new_data = (
+        {**entry.data, CONF_HOST: normalized}
+        if entry.data[CONF_HOST] != normalized
+        else entry.data
+    )
+    update_uid = entry.unique_id != wanted_uid
+    if update_uid:
+        for other in hass.config_entries.async_entries(DOMAIN):
+            if other.entry_id != entry.entry_id and other.unique_id == wanted_uid:
+                update_uid = False
+                break
+    if new_data is entry.data and not update_uid:
+        return raw_host
+    if raw_host != normalized:
+        _async_migrate_host_derived_ids(hass, entry, raw_host, normalized)
+    kwargs: dict[str, object] = {}
+    if new_data is not entry.data:
+        kwargs["data"] = new_data
+    if update_uid:
+        kwargs["unique_id"] = wanted_uid
+    hass.config_entries.async_update_entry(entry, **kwargs)
+    return raw_host
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: PowerMasterConfigEntry) -> None:
     """Set up PowerMaster+ from a config entry."""
+    original_host = _async_reconcile_host_identity(hass, entry)
     client = PowerMasterClient(
         async_get_clientsession(hass),
         base_url(entry.data[CONF_HOST], entry.data[CONF_PORT]),
@@ -52,17 +125,26 @@ async def async_setup_entry(hass: HomeAssistant, entry: PowerMasterConfigEntry) 
     coordinator = PowerMasterCoordinator(hass, entry, client)
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
-    _remove_legacy_button(hass, entry)
+    _remove_legacy_button(
+        hass, entry, hosts={original_host, str(entry.data[CONF_HOST])}
+    )
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
 
-def _remove_legacy_button(hass: HomeAssistant, entry: PowerMasterConfigEntry) -> None:
+def _remove_legacy_button(
+    hass: HomeAssistant,
+    entry: PowerMasterConfigEntry,
+    *,
+    hosts: set[str],
+) -> None:
     """Remove the command test button of earlier versions; the current button has another ID."""
-    legacy_id = f"powermaster_{entry.data[CONF_HOST]}_run_command_test"
+    legacy_ids = {
+        f"powermaster_{host}_run_command_test" for host in hosts if host
+    }
     registry = er.async_get(hass)
     for registry_entry in er.async_entries_for_config_entry(registry, entry.entry_id):
-        if registry_entry.domain == "button" and registry_entry.unique_id == legacy_id:
+        if registry_entry.domain == "button" and registry_entry.unique_id in legacy_ids:
             registry.async_remove(registry_entry.entity_id)
 
 
