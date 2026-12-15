@@ -359,6 +359,7 @@ _OTHER_SENSORS: tuple[PMSensorDescription, ...] = (
     ),
 )
 
+
 def _selftest_dict(data: dict[str, Any]) -> dict[str, Any]:
     selftest = data.get("selftest")
     return selftest if isinstance(selftest, dict) else {}
@@ -428,15 +429,14 @@ _CALIBRATION_SENSORS: tuple[PMSensorDescription, ...] = (
     PMSensorDescription(
         key="runtime_calibration_running",
         translation_key="runtime_calibration_running",
-        value_fn=lambda d: (
-            "running" if d["calibration"].get("processing") else "idle"
-        ),
+        value_fn=lambda d: "running" if d["calibration"].get("processing") else "idle",
         numeric=False,
         requires_battery=True,
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=True,
     ),
 )
+
 
 def _actions_timestamp(data: dict[str, Any], key: str) -> Any:
     value = _actions_dict(data).get(key)

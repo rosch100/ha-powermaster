@@ -209,9 +209,7 @@ def test_upsert_noop_when_unchanged() -> None:
     assert len(data["devices"]) == 1
 
 
-def test_apply_report_noop_does_not_rewrite_files(
-    tmp_path: Path, monkeypatch
-) -> None:
+def test_apply_report_noop_does_not_rewrite_files(tmp_path: Path, monkeypatch) -> None:
     """Unchanged apply leaves the SSOT and README files untouched."""
     devices_path = tmp_path / "supported-devices.json"
     readme_en = tmp_path / "README.md"

@@ -39,7 +39,6 @@ scripts/.env
 # Brands Repository (lokales Clone)
 brands/
 brands_repo_files/
-
 # Projektspezifisch (ha-powermaster)
 # Lokale Entwicklungsdateien und Skripte
 toggle_fritz_vpn.py

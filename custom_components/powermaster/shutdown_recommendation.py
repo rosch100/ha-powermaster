@@ -80,7 +80,9 @@ def battery_reserve_seconds(
     )
 
 
-def _assumed_os_seconds(data: dict[str, Any], options: dict[str, Any]) -> tuple[int, str]:
+def _assumed_os_seconds(
+    data: dict[str, Any], options: dict[str, Any]
+) -> tuple[int, str]:
     """Resolve assumed OS shutdown seconds and source from options and measurement."""
     option = options[CONF_ASSUMED_OS_SHUTDOWN]
     if option == OS_SHUTDOWN_MEASURED:

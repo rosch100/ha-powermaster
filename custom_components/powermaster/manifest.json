@@ -1,6 +1,9 @@
 {
   "domain": "powermaster",
   "name": "PowerMaster+",
+  "after_dependencies": [
+    "hassio"
+  ],
   "codeowners": [
     "@rosch100"
   ],

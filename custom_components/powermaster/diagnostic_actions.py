@@ -18,7 +18,9 @@ def diagnostic_actions_store(
 ) -> Store[dict[str, Any]]:
     """Persistent diagnostic-action record for one config entry."""
     return Store(
-        hass, DIAGNOSTIC_ACTIONS_STORAGE_VERSION, f"{DOMAIN}_diagnostic_actions_{entry_id}"
+        hass,
+        DIAGNOSTIC_ACTIONS_STORAGE_VERSION,
+        f"{DOMAIN}_diagnostic_actions_{entry_id}",
     )
 
 

@@ -70,9 +70,7 @@ RECONFIGURE_SCHEMA = vol.Schema(
 _MAX_SAFETY_MARGIN_MINUTES = OS_SHUTDOWN_CHOICES[-1] // SECONDS_PER_MINUTE
 
 _OS_SHUTDOWN_OPTIONS = [
-    selector.SelectOptionDict(
-        value=OS_SHUTDOWN_MEASURED, label=OS_SHUTDOWN_MEASURED
-    ),
+    selector.SelectOptionDict(value=OS_SHUTDOWN_MEASURED, label=OS_SHUTDOWN_MEASURED),
     *(
         selector.SelectOptionDict(
             value=str(choice), label=f"{choice // SECONDS_PER_MINUTE} min"

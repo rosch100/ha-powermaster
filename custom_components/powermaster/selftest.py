@@ -98,8 +98,7 @@ def outcome_from_readings(data: dict[str, Any]) -> dict[str, Any] | None:
     result = battery_test.get("result")
     label = battery_test.get("diagnosticsTestResult")
     finished = result in _FINISHED_RESULTS or (
-        isinstance(label, str)
-        and label.upper() in _SUCCESS_LABELS.union({"FAILED"})
+        isinstance(label, str) and label.upper() in _SUCCESS_LABELS.union({"FAILED"})
     )
     if not finished:
         return None

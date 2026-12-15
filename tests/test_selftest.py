@@ -28,9 +28,9 @@ def test_battery_test_success_codes() -> None:
     )
     assert battery_test_failed({"result": 5, "processing": False}) is True
     assert battery_test_failed({"result": 4, "processing": False}) is False
-    assert battery_test_result_label({"result": 5, "diagnostics_test_result": None}) == (
-        "FAILED"
-    )
+    assert battery_test_result_label(
+        {"result": 5, "diagnostics_test_result": None}
+    ) == ("FAILED")
 
 
 def test_snapshot_needs_a_successful_finished_test() -> None:
