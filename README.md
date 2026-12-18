@@ -106,6 +106,8 @@ If the login fails later (for example after a password change), Home Assistant a
 2. Restart Home Assistant.
 3. Add the integration under **Settings → Devices & services** as described in [Setup](#setup).
 
+[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=powermaster)
+
 If the integration is not listed yet (or you prefer a pin to this repo), add this repository as a custom repository in HACS (category: Integration), then install **PowerMaster+** and restart.
 
 ## Security notes
