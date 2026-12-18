@@ -70,8 +70,6 @@ Other entities (not in the sensor table):
 | Switch: Scheduled shutdown active (…) (one per schedule) | Configuration | enabled |
 | Number: Safety margin | Configuration | enabled |
 | Select: Assumed OS shutdown duration | Configuration | enabled |
-| Text: Command file | Configuration | enabled |
-| Text: Ping target for OS shutdown measurement | Configuration | disabled |
 
 Duration sensors keep their native unit in seconds (or days for the self-test interval). Home Assistant may show them in minutes or days via `suggested_unit_of_measurement`.
 
@@ -104,9 +102,11 @@ If the login fails later (for example after a password change), Home Assistant a
 
 ## Installation
 
-1. Add this repository as a custom repository in HACS (category: Integration).
-2. Install **PowerMaster+** and restart Home Assistant.
+1. In HACS, search for **PowerMaster+** and install it from the default catalog.
+2. Restart Home Assistant.
 3. Add the integration under **Settings → Devices & services** as described in [Setup](#setup).
+
+If the integration is not listed yet (or you prefer a pin to this repo), add this repository as a custom repository in HACS (category: Integration), then install **PowerMaster+** and restart.
 
 ## Security notes
 
@@ -149,7 +149,7 @@ Open the entry and choose **Configure** to change the defaults of the automatic 
 - **Command file**: the command file that the command file test service runs. Default: `default`.
 - **Ping target for OS shutdown measurement**: optional host for the ping observer. Leave empty for guided/HassOS measurement.
 
-The same options are entities in the configuration category: the switches **Write calculated shutdown settings automatically** and **Switch off the UPS after the OS shutdown**, the number **Safety margin**, the select **Assumed OS shutdown duration**, and the text entities **Command file** and **Ping target for OS shutdown measurement** (disabled by default). A change reloads the integration and recalculates the required shutdown time (target).
+The switches **Write calculated shutdown settings automatically** and **Switch off the UPS after the OS shutdown**, the number **Safety margin**, and the select **Assumed OS shutdown duration** are also configuration entities. **Command file** and **Ping target for OS shutdown measurement** are options-flow only (admin). A change reloads the integration and recalculates the required shutdown time (target).
 
 ## Limitations
 

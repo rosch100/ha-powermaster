@@ -69,8 +69,6 @@ Weitere Entitäten (nicht in der Sensortabelle):
 | Schalter: Geplantes Herunterfahren aktiv (…) (einer pro Plan) | Konfiguration | aktiv |
 | Zahl: Sicherheitszuschlag | Konfiguration | aktiv |
 | Auswahl: Angenommene Herunterfahrdauer des Betriebssystems | Konfiguration | aktiv |
-| Text: Befehlsdatei | Konfiguration | aktiv |
-| Text: Ping-Ziel für Betriebssystem-Abschaltzeit-Messung | Konfiguration | deaktiviert |
 
 Dauer-Sensoren speichern die native Einheit in Sekunden (bzw. Tagen beim Selbsttest-Intervall). Home Assistant kann sie über `suggested_unit_of_measurement` in Minuten oder Tagen anzeigen.
 
@@ -103,9 +101,11 @@ Schlägt die Anmeldung später fehl (zum Beispiel nach einer Passwortänderung),
 
 ## Installation
 
-1. Dieses Repository in HACS als benutzerdefiniertes Repository hinzufügen (Kategorie: Integration).
-2. **PowerMaster+** installieren und Home Assistant neu starten.
+1. In HACS nach **PowerMaster+** suchen und aus dem Standardkatalog installieren.
+2. Home Assistant neu starten.
 3. Die Integration unter **Einstellungen → Geräte & Dienste** einrichten, wie unter [Einrichtung](#einrichtung) beschrieben.
+
+Falls die Integration noch nicht gelistet ist (oder du dieses Repo bevorzugst), füge dieses Repository in HACS als benutzerdefiniertes Repository hinzu (Kategorie: Integration), installiere dann **PowerMaster+** und starte neu.
 
 ## Sicherheitshinweise
 
@@ -148,7 +148,7 @@ Alle Dienste erwarten den Konfigurationseintrag (`entry_id`). Aufruf unter **Ent
 - **Befehlsdatei**: die Befehlsdatei, die der Dienst für den Befehlsdatei-Test ausführt. Standard: `default`.
 - **Ping-Ziel für Betriebssystem-Abschaltzeit-Messung**: optionaler Host für den Ping-Beobachter. Leer lassen für geführte/HassOS-Messung.
 
-Dieselben Optionen gibt es als Entitäten in der Kategorie Konfiguration: die Schalter **Berechnete Herunterfahr-Einstellungen automatisch schreiben** und **USV nach dem Herunterfahren des Betriebssystems abschalten**, die Zahl-Entität **Sicherheitszuschlag**, die Auswahl **Angenommene Herunterfahrdauer des Betriebssystems** sowie die Textfelder **Befehlsdatei** und **Ping-Ziel für Betriebssystem-Abschaltzeit-Messung** (standardmäßig deaktiviert). Eine Änderung lädt die Integration neu und berechnet die erforderliche Herunterfahrzeit (Soll) neu.
+Die Schalter **Berechnete Herunterfahr-Einstellungen automatisch schreiben** und **USV nach dem Herunterfahren des Betriebssystems abschalten**, die Zahl-Entität **Sicherheitszuschlag** und die Auswahl **Angenommene Herunterfahrdauer des Betriebssystems** gibt es auch als Entitäten in der Kategorie Konfiguration. **Befehlsdatei** und **Ping-Ziel für Betriebssystem-Abschaltzeit-Messung** nur im Options-Flow (Admin). Eine Änderung lädt die Integration neu und berechnet die erforderliche Herunterfahrzeit (Soll) neu.
 
 ## Einschränkungen
 

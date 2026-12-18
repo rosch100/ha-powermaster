@@ -58,7 +58,6 @@ def _entity_id(hass: HomeAssistant, domain: str, key: str) -> str:
         ("select", "option_assumed_os_shutdown_seconds"),
         ("switch", "option_auto_apply_shutdown_settings"),
         ("switch", "option_turn_off_ups_after_os_shutdown"),
-        ("text", "option_command_file"),
         ("button", "button_run_command_test"),
     ],
 )
@@ -199,39 +198,20 @@ async def test_switch_writes_auto_apply_option(
     assert entry.options[CONF_AUTO_APPLY_SHUTDOWN_SETTINGS] is False
 
 
-async def test_command_file_text_writes_the_name(
-    hass: HomeAssistant, enable_custom_integrations: None, fake_api: None
+async def test_path_like_command_file_is_rejected(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    fake_api: None,
 ) -> None:
-    entry = await _setup(hass)
+    entry = await _setup(hass, {CONF_COMMAND_FILE: "../evil.cmd"})
 
-    await hass.services.async_call(
-        "text",
-        "set_value",
-        {
-            "entity_id": _entity_id(hass, "text", "option_command_file"),
-            "value": "my-script",
-        },
-        blocking=True,
-    )
-    await hass.async_block_till_done()
-
-    assert entry.options[CONF_COMMAND_FILE] == "my-script"
-
-
-async def test_command_file_text_refuses_an_empty_name(
-    hass: HomeAssistant, enable_custom_integrations: None, fake_api: None
-) -> None:
-    entry = await _setup(hass)
-
-    with pytest.raises(ServiceValidationError, match="length"):
+    with pytest.raises(ServiceValidationError, match="plain file name"):
         await hass.services.async_call(
-            "text",
-            "set_value",
-            {"entity_id": _entity_id(hass, "text", "option_command_file"), "value": ""},
+            DOMAIN,
+            "run_command_test",
+            {"entry_id": entry.entry_id},
             blocking=True,
         )
-
-    assert CONF_COMMAND_FILE not in entry.options
 
 
 async def test_command_test_button_runs_the_configured_script(

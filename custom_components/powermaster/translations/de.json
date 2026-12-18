@@ -238,14 +238,6 @@
       "scheduled_shutdown_active": {
         "name": "Geplantes Herunterfahren aktiv ({schedule})"
       }
-    },
-    "text": {
-      "command_file": {
-        "name": "Befehlsdatei"
-      },
-      "os_shutdown_ping_target": {
-        "name": "Ping-Ziel für Betriebssystem-Abschaltzeit-Messung"
-      }
     }
   },
   "selector": {

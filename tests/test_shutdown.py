@@ -11,6 +11,7 @@ from custom_components.powermaster.client import (
     COMMAND_TEST_PATH,
     SHUTDOWN_SETTINGS_PATH,
     PowerMasterError,
+    validate_command_file_name,
 )
 from custom_components.powermaster.const import DEFAULT_OPTIONS, OS_SHUTDOWN_MEASURED
 from custom_components.powermaster.services import build_shutdown_values
@@ -307,9 +308,22 @@ async def test_command_test_returns_the_reported_result() -> None:
 async def test_command_test_without_a_file_name_sends_nothing() -> None:
     server = WritableServer()
 
-    with pytest.raises(PowerMasterError, match="no command file"):
+    with pytest.raises(ServiceValidationError, match="must not be empty"):
         await _client(server).async_run_command_test("")
     assert server.posts == []
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["../evil.cmd", "dir/script.cmd", r"dir\script.cmd", "foo..bar"],
+)
+def test_validate_command_file_name_rejects_paths(name: str) -> None:
+    with pytest.raises(ServiceValidationError, match="plain file name"):
+        validate_command_file_name(name)
+
+
+def test_validate_command_file_name_accepts_plain_name() -> None:
+    assert validate_command_file_name(" host-shutdown.cmd ") == "host-shutdown.cmd"
 
 
 async def test_command_test_without_result_raises_error() -> None:

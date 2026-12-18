@@ -208,7 +208,7 @@ async def test_command_test_service_without_a_file_reports_the_reason(
 ) -> None:
     entry = await _setup(hass, {CONF_COMMAND_FILE: ""})
 
-    with pytest.raises(HomeAssistantError, match="no command file"):
+    with pytest.raises(ServiceValidationError, match="must not be empty"):
         await hass.services.async_call(
             DOMAIN,
             SERVICE_RUN_COMMAND_TEST,

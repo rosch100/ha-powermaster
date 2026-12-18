@@ -13,7 +13,11 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.service import async_register_admin_service
 
-from .client import PowerMasterError, PowerMasterUnverifiedError
+from .client import (
+    PowerMasterError,
+    PowerMasterUnverifiedError,
+    validate_command_file_name,
+)
 from .const import (
     BATTERY_TEST_POLL_ATTEMPTS,
     BATTERY_TEST_POLL_SECONDS,
@@ -102,7 +106,9 @@ async def _async_apply_shutdown_settings(
 async def run_command_test(entry: ConfigEntry[PowerMasterCoordinator]) -> None:
     """Run the command script of the options once; shared by the service and the button."""
     coordinator = entry.runtime_data
-    command_file = options_with_defaults(entry.options)[CONF_COMMAND_FILE]
+    command_file = validate_command_file_name(
+        options_with_defaults(entry.options)[CONF_COMMAND_FILE]
+    )
     try:
         result = await coordinator.client.async_run_command_test(command_file)
         await coordinator.async_record_command_test(result)
