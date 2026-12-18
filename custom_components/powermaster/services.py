@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 from collections.abc import Awaitable, Callable
 from typing import Any
 
@@ -15,12 +14,11 @@ from homeassistant.helpers.service import async_register_admin_service
 
 from .client import (
     PowerMasterError,
+    PowerMasterSelftestFailed,
     PowerMasterUnverifiedError,
     validate_command_file_name,
 )
 from .const import (
-    BATTERY_TEST_POLL_ATTEMPTS,
-    BATTERY_TEST_POLL_SECONDS,
     CONF_COMMAND_FILE,
     CONF_PING_TARGET,
     CONF_TURN_OFF_UPS,
@@ -36,12 +34,6 @@ from .const import (
     options_with_defaults,
 )
 from .coordinator import PowerMasterCoordinator
-from .selftest import (
-    battery_test_failed,
-    battery_test_result_label,
-    battery_test_succeeded,
-    outcome_from_readings,
-)
 from .shutdown_settings import ShutdownValues
 from .tested_device_report import publish_tested_device_report
 
@@ -136,35 +128,9 @@ async def start_battery_test(entry: ConfigEntry[PowerMasterCoordinator]) -> None
     """Start the battery self-test, wait until it finishes, and record the outcome."""
     coordinator = entry.runtime_data
     try:
-        await coordinator.client.async_start_battery_test()
-        for _ in range(BATTERY_TEST_POLL_ATTEMPTS):
-            status = await coordinator.client.async_get_battery_test()
-            if not status.get("processing"):
-                break
-            await asyncio.sleep(BATTERY_TEST_POLL_SECONDS)
-        else:
-            raise HomeAssistantError(
-                "Battery test is still running; the runtime will be recorded when "
-                "PowerMaster+ finishes the test"
-            )
-        readings = await coordinator.client.get_data()
-        readings["battery_test"] = status
-        await coordinator.async_record_selftest_from_data(readings)
-        # Only toast on an explicit finished failure / finished non-success — not on
-        # an idle NONE payload if processing cleared without a result yet.
-        if battery_test_failed(status) or (
-            not battery_test_succeeded(status)
-            and outcome_from_readings(readings) is not None
-        ):
-            label = battery_test_result_label(
-                {
-                    "result": status.get("result"),
-                    "diagnostics_test_result": status.get("diagnosticsTestResult"),
-                }
-            )
-            raise HomeAssistantError(
-                f"Battery test finished with result: {label or status.get('result')}"
-            )
+        await coordinator.async_run_selftest()
+    except PowerMasterSelftestFailed as err:
+        raise HomeAssistantError(str(err)) from err
     except PowerMasterError as err:
         raise HomeAssistantError(f"Battery test failed: {err}") from err
     finally:

@@ -13,7 +13,11 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import PowerMasterConfigEntry
 from .client import PowerMasterError
-from .const import CONF_AUTO_APPLY_SHUTDOWN_SETTINGS, CONF_TURN_OFF_UPS
+from .const import (
+    CONF_AUTO_APPLY_SHUTDOWN_SETTINGS,
+    CONF_ENABLE_SCHEDULED_SELFTEST,
+    CONF_TURN_OFF_UPS,
+)
 from .controls import OptionSwitch
 from .coordinator import PowerMasterCoordinator
 from .device import device_info
@@ -30,6 +34,10 @@ class TurnOffUpsSwitch(OptionSwitch):
 
 class AutoApplyShutdownSettingsSwitch(OptionSwitch):
     """Write calculated shutdown settings automatically when the device differs."""
+
+
+class EnableScheduledSelftestSwitch(OptionSwitch):
+    """Run the battery self test automatically on the configured interval."""
 
 
 class ScheduleActiveSwitch(PowerMasterEntity, SwitchEntity):
@@ -139,6 +147,12 @@ async def async_setup_entry(
                 info,
                 CONF_AUTO_APPLY_SHUTDOWN_SETTINGS,
                 "auto_apply_shutdown_settings",
+            ),
+            EnableScheduledSelftestSwitch(
+                entry,
+                info,
+                CONF_ENABLE_SCHEDULED_SELFTEST,
+                "enable_scheduled_selftest",
             ),
             TurnOffUpsSwitch(entry, info, CONF_TURN_OFF_UPS, "turn_off_ups"),
         ]

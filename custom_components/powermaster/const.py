@@ -15,6 +15,8 @@ CONF_SAFETY_MARGIN = "safety_margin_seconds"
 CONF_ASSUMED_OS_SHUTDOWN = "assumed_os_shutdown_seconds"
 CONF_TURN_OFF_UPS = "turn_off_ups_after_os_shutdown"
 CONF_COMMAND_FILE = "command_file"
+CONF_SELFTEST_INTERVAL_DAYS = "selftest_interval_days"
+CONF_ENABLE_SCHEDULED_SELFTEST = "enable_scheduled_selftest"
 CONF_AUTO_APPLY_SHUTDOWN_SETTINGS = "auto_apply_shutdown_settings"
 CONF_PING_TARGET = "os_shutdown_ping_target"
 
@@ -24,6 +26,12 @@ OS_SHUTDOWN_MEASURED = "measured"
 DEFAULT_TURN_OFF_UPS = True
 # "default" is the only command script the PowerMaster+ offers in its event settings.
 DEFAULT_COMMAND_FILE = "default"
+# The battery self test runs this often (days); the user can change it in the options.
+DEFAULT_SELFTEST_INTERVAL_DAYS = 30
+MIN_SELFTEST_INTERVAL_DAYS = 1
+MAX_SELFTEST_INTERVAL_DAYS = 365
+# Scheduled battery self tests are opt-in; manual service/button stay available.
+DEFAULT_ENABLE_SCHEDULED_SELFTEST = False
 DEFAULT_AUTO_APPLY_SHUTDOWN_SETTINGS = False
 DEFAULT_PING_TARGET = ""
 
@@ -32,9 +40,14 @@ DEFAULT_OPTIONS: dict[str, Any] = {
     CONF_ASSUMED_OS_SHUTDOWN: DEFAULT_ASSUMED_OS_SHUTDOWN,
     CONF_TURN_OFF_UPS: DEFAULT_TURN_OFF_UPS,
     CONF_COMMAND_FILE: DEFAULT_COMMAND_FILE,
+    CONF_SELFTEST_INTERVAL_DAYS: DEFAULT_SELFTEST_INTERVAL_DAYS,
+    CONF_ENABLE_SCHEDULED_SELFTEST: DEFAULT_ENABLE_SCHEDULED_SELFTEST,
     CONF_AUTO_APPLY_SHUTDOWN_SETTINGS: DEFAULT_AUTO_APPLY_SHUTDOWN_SETTINGS,
     CONF_PING_TARGET: DEFAULT_PING_TARGET,
 }
+
+# A failed scheduled self test is tried again after this long (seconds).
+SELFTEST_RETRY_SECONDS = 3600
 
 SERVICE_APPLY_RECOMMENDED = "apply_recommended_shutdown_settings"
 SERVICE_RUN_COMMAND_TEST = "run_command_test"

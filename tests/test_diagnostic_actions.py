@@ -397,10 +397,10 @@ async def test_battery_test_service_times_out_while_processing(
     fake_api: None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import custom_components.powermaster.services as services_mod
+    import custom_components.powermaster.coordinator as coordinator_mod
 
-    monkeypatch.setattr(services_mod, "BATTERY_TEST_POLL_ATTEMPTS", 2)
-    monkeypatch.setattr(services_mod, "BATTERY_TEST_POLL_SECONDS", 0)
+    monkeypatch.setattr(coordinator_mod, "BATTERY_TEST_POLL_ATTEMPTS", 2)
+    monkeypatch.setattr(coordinator_mod, "BATTERY_TEST_POLL_SECONDS", 0)
 
     async def _start(self: PowerMasterClient) -> None:
         return None
