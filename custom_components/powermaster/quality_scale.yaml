@@ -89,7 +89,7 @@ rules:
     comment: The DataUpdateCoordinator logs a failure once and the recovery once.
   parallel-updates:
     status: done
-    comment: PARALLEL_UPDATES = 0 on sensors; = 1 on button/number/select/switch/text (writes serialized on the shared client).
+    comment: PARALLEL_UPDATES = 0 on sensors; = 1 on button/number/select/switch (writes serialized on the shared client).
   reauthentication-flow:
     status: done
     comment: Tests test_reauth_updates_password and test_rejected_password_starts_reauth.

@@ -125,24 +125,38 @@ async def async_setup_entry(hass: HomeAssistant, entry: PowerMasterConfigEntry) 
     coordinator = PowerMasterCoordinator(hass, entry, client)
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
-    _remove_legacy_button(
+    _remove_legacy_entities(
         hass, entry, hosts={original_host, str(entry.data[CONF_HOST])}
     )
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
 
-def _remove_legacy_button(
+def _remove_legacy_entities(
     hass: HomeAssistant,
     entry: PowerMasterConfigEntry,
     *,
     hosts: set[str],
 ) -> None:
-    """Remove the command test button of earlier versions; the current button has another ID."""
-    legacy_ids = {f"powermaster_{host}_run_command_test" for host in hosts if host}
+    """Remove retired button/text entities; current platforms keep their IDs."""
+    legacy_buttons = {f"powermaster_{host}_run_command_test" for host in hosts if host}
+    legacy_texts = {
+        f"powermaster_{host}_{suffix}"
+        for host in hosts
+        if host
+        for suffix in (
+            "option_command_file",
+            "option_os_shutdown_ping_target",
+        )
+    }
     registry = er.async_get(hass)
     for registry_entry in er.async_entries_for_config_entry(registry, entry.entry_id):
-        if registry_entry.domain == "button" and registry_entry.unique_id in legacy_ids:
+        if (
+            registry_entry.domain == "button"
+            and registry_entry.unique_id in legacy_buttons
+        ) or (
+            registry_entry.domain == "text" and registry_entry.unique_id in legacy_texts
+        ):
             registry.async_remove(registry_entry.entity_id)
 
 
