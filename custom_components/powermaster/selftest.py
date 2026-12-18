@@ -8,10 +8,12 @@ Failed tests still update the result/date so the UI can show the outcome.
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta
 from typing import Any, Final
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 from .values import number_from_text
@@ -47,6 +49,7 @@ def selftest_store(hass: HomeAssistant, entry_id: str) -> Store[dict[str, Any]]:
 def empty_selftest_state() -> dict[str, Any]:
     """Initial store content before the first finished self-test."""
     return {
+        "due_from": None,
         "source_date": None,
         "last_test": None,
         "runtime_seconds": None,
@@ -54,6 +57,41 @@ def empty_selftest_state() -> dict[str, Any]:
         "result": None,
         "diagnostics_test_result": None,
     }
+
+
+def parse_selftest_timestamp(value: Any) -> datetime | None:
+    """Parse a stored self-test time (ISO or PowerMaster+ ``YYYY-MM-DD HH:MM``)."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    text = value.strip()
+    if "T" not in text and " " in text:
+        text = text.replace(" ", "T", 1)
+    parsed = dt_util.parse_datetime(text)
+    if parsed is None:
+        return None
+    if parsed.tzinfo is None:
+        return parsed.replace(tzinfo=dt_util.UTC)
+    return dt_util.as_utc(parsed)
+
+
+def on_mains(data: dict[str, Any]) -> bool:
+    """True when the UPS reports an input voltage; without mains the self test is skipped."""
+    try:
+        voltages = data["status"]["input"]["voltages"]
+    except (KeyError, TypeError):
+        return False
+    if not isinstance(voltages, list) or not voltages:
+        return False
+    voltage = number_from_text(voltages[0])
+    return voltage is not None and voltage > 0
+
+
+def selftest_due(state: dict[str, Any], interval: timedelta) -> bool:
+    """True when the interval has elapsed since last_test or due_from."""
+    base = parse_selftest_timestamp(state.get("last_test") or state.get("due_from"))
+    if base is None:
+        raise ValueError("stored self test time is not a valid date")
+    return dt_util.utcnow() - base >= interval
 
 
 def battery_test_succeeded(battery_test: dict[str, Any]) -> bool:

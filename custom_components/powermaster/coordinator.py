@@ -6,19 +6,31 @@ import asyncio
 import logging
 import time
 from dataclasses import asdict
+from datetime import timedelta
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.util import dt as dt_util
 
-from .client import PowerMasterAuthError, PowerMasterClient, PowerMasterError
+from .client import (
+    PowerMasterAuthError,
+    PowerMasterClient,
+    PowerMasterError,
+    PowerMasterSelftestFailed,
+)
 from .const import (
+    BATTERY_TEST_POLL_ATTEMPTS,
+    BATTERY_TEST_POLL_SECONDS,
     CONF_AUTO_APPLY_SHUTDOWN_SETTINGS,
+    CONF_ENABLE_SCHEDULED_SELFTEST,
+    CONF_SELFTEST_INTERVAL_DAYS,
     CONF_TURN_OFF_UPS,
     DOMAIN,
     SCAN_INTERVAL,
+    SELFTEST_RETRY_SECONDS,
     options_with_defaults,
 )
 from .diagnostic_actions import (
@@ -38,8 +50,13 @@ from .os_shutdown_measure import (
 )
 from .os_shutdown_measurement import empty_measurement_state
 from .selftest import (
+    battery_test_failed,
+    battery_test_result_label,
+    battery_test_succeeded,
     empty_selftest_state,
+    on_mains,
     outcome_from_readings,
+    selftest_due,
     selftest_store,
 )
 from .shutdown_calibration import ProblemLog, RetryBackoff
@@ -77,13 +94,27 @@ class PowerMasterCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._os_shutdown_logs_checked = False
         # One measurement update at a time: poll and start share this lock.
         self._os_shutdown_lock = asyncio.Lock()
+        # One self test at a time: the scheduled test and the service share this lock.
+        self._selftest_lock = asyncio.Lock()
+        self._next_selftest = 0.0
 
     async def _async_load_selftest_state(self) -> dict[str, Any]:
+        """Load the self-test record; a new entry starts its first interval now.
+
+        The first scheduled test therefore runs one interval after setup, never
+        directly after installation. Missing due_from on a legacy empty store is
+        filled once so scheduling has an anchor.
+        """
         if self._selftest_state is None:
             stored = await self._selftest_store.async_load()
-            self._selftest_state = (
-                stored if isinstance(stored, dict) else empty_selftest_state()
-            )
+            if not isinstance(stored, dict):
+                stored = empty_selftest_state()
+                stored["due_from"] = dt_util.utcnow().isoformat()
+                await self._selftest_store.async_save(stored)
+            elif stored.get("due_from") is None and stored.get("last_test") is None:
+                stored = {**stored, "due_from": dt_util.utcnow().isoformat()}
+                await self._selftest_store.async_save(stored)
+            self._selftest_state = stored
         return self._selftest_state
 
     async def _async_load_actions_state(self) -> dict[str, Any]:
@@ -145,6 +176,86 @@ class PowerMasterCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         state["last_command_test_result"] = result
         await self._actions_store.async_save(state)
 
+    async def async_run_selftest(self) -> None:
+        """Run the battery self-test now (service/button).
+
+        Raises PowerMasterError when the test cannot be started or finishes failed.
+        """
+        async with self._selftest_lock:
+            await self._async_run_selftest_locked()
+
+    async def _async_run_selftest_locked(self) -> None:
+        """Start the battery test, wait until it finishes, and record the outcome."""
+        await self.client.async_start_battery_test()
+        for _ in range(BATTERY_TEST_POLL_ATTEMPTS):
+            status = await self.client.async_get_battery_test()
+            if not status.get("processing"):
+                break
+            await asyncio.sleep(BATTERY_TEST_POLL_SECONDS)
+        else:
+            raise PowerMasterError(
+                "Battery test is still running; the runtime will be recorded when "
+                "PowerMaster+ finishes the test"
+            )
+        readings = await self.client.get_data()
+        readings["battery_test"] = status
+        await self.async_record_selftest_from_data(readings)
+        # Only raise on an explicit finished failure / finished non-success — not on
+        # an idle NONE payload if processing cleared without a result yet.
+        if battery_test_failed(status) or (
+            not battery_test_succeeded(status)
+            and outcome_from_readings(readings) is not None
+        ):
+            label = battery_test_result_label(
+                {
+                    "result": status.get("result"),
+                    "diagnostics_test_result": status.get("diagnosticsTestResult"),
+                }
+            )
+            raise PowerMasterSelftestFailed(
+                f"Battery test finished with result: {label or status.get('result')}"
+            )
+
+    async def _async_scheduled_selftest(self, data: dict[str, Any]) -> None:
+        """Run the self-test when the interval has passed, with mains power present.
+
+        A failed start/connection is tried again after SELFTEST_RETRY_SECONDS.
+        Scheduled runs are opt-in (enable_scheduled_selftest); manual service/button
+        still call async_run_selftest directly.
+        """
+        options = options_with_defaults(self.config_entry.options)
+        if not options[CONF_ENABLE_SCHEDULED_SELFTEST]:
+            return
+        state = await self._async_load_selftest_state()
+        interval = timedelta(days=options[CONF_SELFTEST_INTERVAL_DAYS])
+        if not selftest_due(state, interval):
+            return
+        if time.monotonic() < self._next_selftest:
+            return
+        if not on_mains(data):
+            _LOGGER.debug("PowerMaster+ battery self test postponed: no mains power")
+            return
+        async with self._selftest_lock:
+            # A service call may have run the test while this poll waited for the lock.
+            state = await self._async_load_selftest_state()
+            if not selftest_due(state, interval):
+                return
+            try:
+                await self._async_run_selftest_locked()
+            except PowerMasterSelftestFailed as err:
+                # The test completed; sensors show the device failure — do not retry.
+                self._problems.clear("selftest")
+                _LOGGER.warning("PowerMaster+ scheduled battery self test: %s", err)
+            except PowerMasterError as err:
+                self._next_selftest = time.monotonic() + SELFTEST_RETRY_SECONDS
+                self._problems.report(
+                    "selftest",
+                    f"PowerMaster+ battery self test failed ({err}); "
+                    f"retrying in {SELFTEST_RETRY_SECONDS // 60} minutes",
+                )
+            else:
+                self._problems.clear("selftest")
+
     async def _async_update_data(self) -> dict[str, Any]:
         try:
             data = await self.client.get_data()
@@ -181,6 +292,9 @@ class PowerMasterCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
         data["recommendation"] = asdict(result)
         await self._async_keep_shutdown_settings_current(data)
+        await self._async_scheduled_selftest(data)
+        # Reload store into coordinator data after a scheduled run may have updated it.
+        data["selftest"] = await self._async_load_selftest_state()
         return data
 
     async def _async_keep_shutdown_settings_current(self, data: dict[str, Any]) -> None:

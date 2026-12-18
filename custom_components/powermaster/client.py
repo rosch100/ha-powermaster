@@ -72,6 +72,10 @@ class PowerMasterUnverifiedError(PowerMasterError):
     """Settings were sent, but reading them back failed, so the result is unknown."""
 
 
+class PowerMasterSelftestFailed(PowerMasterError):
+    """Battery self-test finished with a failed or non-success result."""
+
+
 def validate_command_file_name(command_file: str) -> str:
     """Return a plain command file name, or raise ServiceValidationError.
 

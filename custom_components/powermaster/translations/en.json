@@ -209,6 +209,9 @@
     "number": {
       "safety_margin": {
         "name": "Safety margin"
+      },
+      "selftest_interval": {
+        "name": "Battery self test interval"
       }
     },
     "select": {
@@ -231,6 +234,9 @@
     "switch": {
       "auto_apply_shutdown_settings": {
         "name": "Write calculated shutdown settings automatically"
+      },
+      "enable_scheduled_selftest": {
+        "name": "Run scheduled battery self tests"
       },
       "turn_off_ups": {
         "name": "Switch off the UPS after the OS shutdown"
@@ -277,6 +283,8 @@
           "assumed_os_shutdown_seconds": "Assumed OS shutdown duration",
           "turn_off_ups_after_os_shutdown": "Switch off the UPS after the OS shutdown",
           "command_file": "Command file",
+          "enable_scheduled_selftest": "Run scheduled battery self tests",
+          "selftest_interval_days": "Battery self test interval (days)",
           "os_shutdown_ping_target": "Ping target for OS shutdown measurement"
         },
         "data_description": {
@@ -285,6 +293,8 @@
           "assumed_os_shutdown_seconds": "How long the operating system needs to shut down (input). Choose From measurement to use a measured value. Together with the safety margin this becomes the required shutdown time (target). Default: 3 minutes.",
           "turn_off_ups_after_os_shutdown": "Switch off the UPS after the OS shutdown. Same setting as on the PowerMaster+ page.",
           "command_file": "Command file that the command file test service runs. Default: default.",
+          "enable_scheduled_selftest": "Off by default. When enabled, the battery self test runs automatically on the interval below. You can always run it with the button or the admin service start_battery_test.",
+          "selftest_interval_days": "Used only when scheduled self tests are enabled. Default: 30 days, between 1 and 365. The test runs only while mains power is present. The runtime shown after the test is recorded.",
           "os_shutdown_ping_target": "Optional. When set, Start OS shutdown measurement pings this host until unreachable. Leave empty for guided/HassOS journal measurement."
         }
       }

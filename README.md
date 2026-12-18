@@ -67,8 +67,10 @@ Other entities (not in the sensor table):
 | Button: Run command file test | Configuration | enabled |
 | Button: Start OS shutdown measurement | Configuration | enabled |
 | Switch: Switch off the UPS after the OS shutdown | Configuration | enabled |
+| Switch: Run scheduled battery self tests | Configuration | enabled |
 | Switch: Scheduled shutdown active (…) (one per schedule) | Configuration | enabled |
 | Number: Safety margin | Configuration | enabled |
+| Number: Battery self test interval | Configuration | enabled |
 | Select: Assumed OS shutdown duration | Configuration | enabled |
 
 Duration sensors keep their native unit in seconds (or days for the self-test interval). Home Assistant may show them in minutes or days via `suggested_unit_of_measurement`.
@@ -135,7 +137,7 @@ All actions take the config entry (`entry_id`). Call them under **Developer tool
 | `powermaster.apply_recommended_shutdown_settings` | Writes the calculated shutdown time and “Switch off the UPS after the OS shutdown”, reads them back, refreshes first. Writes nothing when the reserve is too short or no runtime reference exists (run a runtime estimation or battery test first). If the write cannot be verified, the service reports that; check the PowerMaster+ web UI. |
 | `powermaster.start_os_shutdown_measurement` | Starts a guided OS shutdown measurement, or pings the configured target until unreachable. On Home Assistant OS, previous-boot host logs are used when available. Button: **Start OS shutdown measurement**. |
 | `powermaster.run_command_test` | Runs the command file from the options once. The file can shut the host down. The button **Run command file test** does the same for entity-control users. |
-| `powermaster.start_battery_test` | Starts the UPS battery self-test; after success the remaining runtime is stored for the shutdown reserve when no calibration exists yet. Button: **Start battery test**. |
+| `powermaster.start_battery_test` | Starts the UPS battery self-test; after success the remaining runtime is stored for the shutdown reserve when no calibration exists yet. Button: **Start battery test**. Scheduled runs are opt-in (see Options). |
 | `powermaster.start_alarm_test` | Starts the alarm/buzzer test. Button: **Start alarm test**. |
 | `powermaster.start_runtime_estimation` | Starts runtime estimation (discharges under load until stopped or finished). Button: **Start runtime estimation**. |
 | `powermaster.stop_runtime_estimation` | Stops a running runtime estimation. Button: **Stop runtime estimation**. |
@@ -149,9 +151,11 @@ Open the entry and choose **Configure** to change the defaults of the automatic 
 - **Assumed OS shutdown duration**: how long the OS needs to shut down (input for the target). Default: 3 min. Choices: **From measurement**, or 1–30 min (same steps as on the PowerMaster+ page). On Home Assistant OS the previous boot’s host logs are parsed via the Supervisor when possible; otherwise use **Start OS shutdown measurement** (guided run, or optional ping of an external target until unreachable — a lower bound only). The diagnostic sensor **Measured OS shutdown time** shows the stored value.
 - **Switch off the UPS after the OS shutdown**: same setting as on the PowerMaster+ page. Default: on.
 - **Command file**: the command file that the command file test service runs. Default: `default`.
+- **Run scheduled battery self tests**: off by default. When enabled, the battery self-test runs automatically on the interval below (only while mains power is present).
+- **Battery self test interval (days)**: used only when scheduled self tests are enabled. Default: 30 days (1–365).
 - **Ping target for OS shutdown measurement**: optional host for the ping observer. Leave empty for guided/HassOS measurement.
 
-The switches **Write calculated shutdown settings automatically** and **Switch off the UPS after the OS shutdown**, the number **Safety margin**, and the select **Assumed OS shutdown duration** are also configuration entities. **Command file** and **Ping target for OS shutdown measurement** are options-flow only (admin). A change reloads the integration and recalculates the required shutdown time (target).
+The switches **Write calculated shutdown settings automatically**, **Switch off the UPS after the OS shutdown** and **Run scheduled battery self tests**, the numbers **Safety margin** and **Battery self test interval**, and the select **Assumed OS shutdown duration** are also configuration entities. **Command file** and **Ping target for OS shutdown measurement** are options-flow only (admin). A change reloads the integration and recalculates the required shutdown time (target).
 
 ## Limitations
 

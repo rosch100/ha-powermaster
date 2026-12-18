@@ -15,7 +15,9 @@ from custom_components.powermaster.const import (
     CONF_ASSUMED_OS_SHUTDOWN,
     CONF_AUTO_APPLY_SHUTDOWN_SETTINGS,
     CONF_COMMAND_FILE,
+    CONF_ENABLE_SCHEDULED_SELFTEST,
     CONF_SAFETY_MARGIN,
+    CONF_SELFTEST_INTERVAL_DAYS,
     CONF_TURN_OFF_UPS,
     DEFAULT_ASSUMED_OS_SHUTDOWN,
     DEFAULT_SAFETY_MARGIN,
@@ -234,6 +236,8 @@ async def test_options_change_the_recommendation(
             CONF_ASSUMED_OS_SHUTDOWN: "60",
             CONF_TURN_OFF_UPS: False,
             CONF_COMMAND_FILE: "host-shutdown.cmd",
+            CONF_ENABLE_SCHEDULED_SELFTEST: False,
+            CONF_SELFTEST_INTERVAL_DAYS: 30,
         },
     )
     await hass.async_block_till_done()
