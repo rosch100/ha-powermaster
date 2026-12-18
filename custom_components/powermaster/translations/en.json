@@ -238,14 +238,6 @@
       "scheduled_shutdown_active": {
         "name": "Scheduled shutdown active ({schedule})"
       }
-    },
-    "text": {
-      "command_file": {
-        "name": "Command file"
-      },
-      "os_shutdown_ping_target": {
-        "name": "Ping target for OS shutdown measurement"
-      }
     }
   },
   "selector": {

@@ -9,15 +9,17 @@ import pytest
 from custom_components.powermaster.tested_device_report import (
     build_issue_url,
     build_report_url,
-    integration_version,
-    issues_new_url,
     notification_message,
 )
 from homeassistant.exceptions import ServiceValidationError
 
+_ISSUES_NEW = "https://github.com/rosch100/ha-powermaster/issues/new"
+_INTEGRATION_VERSION = "0.9.1"
+
 
 def test_build_issue_url_prefills_known_fields() -> None:
     url = build_issue_url(
+        issues_new_url=_ISSUES_NEW,
         manufacturer="PowerWalker",
         model="500R",
         firmware="500 VA / 300 W",
@@ -39,11 +41,6 @@ def test_build_issue_url_prefills_known_fields() -> None:
     assert "software_version" not in query
 
 
-def test_issues_new_url_and_version_come_from_manifest() -> None:
-    assert issues_new_url() == "https://github.com/rosch100/ha-powermaster/issues/new"
-    assert integration_version().strip()
-
-
 def test_notification_message_mentions_manual_agent_version() -> None:
     message = notification_message("https://example.test/issue", "500R")
     assert "PowerMaster+ Local version" in message
@@ -58,16 +55,28 @@ def test_build_report_url_from_coordinator_data() -> None:
             "hardwareVersion": "1.0.2",
         }
     }
-    url, model = build_report_url(data)
+    url, model = build_report_url(
+        data,
+        integration_version_value=_INTEGRATION_VERSION,
+        issues_new_url=_ISSUES_NEW,
+    )
     assert model == "500R"
     query = parse_qs(urlparse(url).query)
     assert query["firmware"] == ["500 VA / 300 W"]
     assert query["hw_version"] == ["1.0.2"]
-    assert query["integration-version"] == [integration_version()]
+    assert query["integration-version"] == [_INTEGRATION_VERSION]
 
 
 def test_build_report_url_requires_spec_and_model() -> None:
     with pytest.raises(ServiceValidationError, match="specification"):
-        build_report_url({})
+        build_report_url(
+            {},
+            integration_version_value=_INTEGRATION_VERSION,
+            issues_new_url=_ISSUES_NEW,
+        )
     with pytest.raises(ServiceValidationError, match="UPS model"):
-        build_report_url({"spec": {"upsModel": "---"}})
+        build_report_url(
+            {"spec": {"upsModel": "---"}},
+            integration_version_value=_INTEGRATION_VERSION,
+            issues_new_url=_ISSUES_NEW,
+        )

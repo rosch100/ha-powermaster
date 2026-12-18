@@ -20,6 +20,7 @@ from urllib.parse import urlparse
 import aiohttp
 from cryptography.hazmat.primitives import padding
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+from homeassistant.exceptions import ServiceValidationError
 
 from .shutdown_settings import ShutdownValues, build_payload, check_stored
 
@@ -69,6 +70,22 @@ class PowerMasterAuthError(PowerMasterError):
 
 class PowerMasterUnverifiedError(PowerMasterError):
     """Settings were sent, but reading them back failed, so the result is unknown."""
+
+
+def validate_command_file_name(command_file: str) -> str:
+    """Return a plain command file name, or raise ServiceValidationError.
+
+    Rejects empty values, path separators, and parent-directory references so the
+    name cannot escape PowerMaster+'s command-file directory.
+    """
+    cleaned = command_file.strip() if isinstance(command_file, str) else ""
+    if not cleaned:
+        raise ServiceValidationError("Command file name must not be empty")
+    if "/" in cleaned or "\\" in cleaned or ".." in cleaned:
+        raise ServiceValidationError(
+            "Command file must be a plain file name without path separators or '..'"
+        )
+    return cleaned
 
 
 def _json_body(path: str, text: str) -> Any:
@@ -328,8 +345,7 @@ class PowerMasterClient:
         The script can shut the host down. Only call this on purpose. Logging in first
         is not a retry: the script is started only once, by one request.
         """
-        if not command_file:
-            raise PowerMasterError("no command file is configured")
+        command_file = validate_command_file_name(command_file)
         await self._login()
         try:
             status, reply = await self._post_once(

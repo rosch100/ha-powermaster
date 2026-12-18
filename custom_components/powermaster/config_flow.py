@@ -15,6 +15,7 @@ from homeassistant.config_entries import (
 )
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -26,6 +27,7 @@ from .client import (
     base_url,
     host_unique_id,
     normalize_host,
+    validate_command_file_name,
 )
 from .const import (
     CONF_ASSUMED_OS_SHUTDOWN,
@@ -90,6 +92,14 @@ def _os_shutdown_option(value: Any) -> int | str:
     return coerced
 
 
+def _command_file_option(value: str) -> str:
+    """Accept only a plain command file name (no path)."""
+    try:
+        return validate_command_file_name(value)
+    except ServiceValidationError as err:
+        raise vol.Invalid(str(err)) from err
+
+
 OPTIONS_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_AUTO_APPLY_SHUTDOWN_SETTINGS): cv.boolean,
@@ -108,7 +118,7 @@ OPTIONS_SCHEMA = vol.Schema(
             _os_shutdown_option,
         ),
         vol.Required(CONF_TURN_OFF_UPS): cv.boolean,
-        vol.Required(CONF_COMMAND_FILE): vol.All(cv.string, vol.Length(min=1)),
+        vol.Required(CONF_COMMAND_FILE): vol.All(cv.string, _command_file_option),
         vol.Optional(CONF_PING_TARGET, default=""): cv.string,
     }
 )
