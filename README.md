@@ -141,6 +141,7 @@ All actions take the config entry (`entry_id`). Call them under **Developer tool
 | `powermaster.start_alarm_test` | Starts the alarm/buzzer test. Button: **Start alarm test**. |
 | `powermaster.start_runtime_estimation` | Starts runtime estimation (discharges under load until stopped or finished). Button: **Start runtime estimation**. |
 | `powermaster.stop_runtime_estimation` | Stops a running runtime estimation. Button: **Stop runtime estimation**. |
+| `powermaster.report_tested_device` | Creates a notification with a prefilled GitHub issue form for the supported-devices list. Nothing is uploaded automatically. Button: **Report tested device**. |
 
 ## Options
 

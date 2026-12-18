@@ -140,6 +140,7 @@ Alle Dienste erwarten den Konfigurationseintrag (`entry_id`). Aufruf unter **Ent
 | `powermaster.start_alarm_test` | Startet den Alarm-/Summer-Test. Button: **Alarmtest starten**. |
 | `powermaster.start_runtime_estimation` | Startet die Laufzeitschätzung (Entladung unter Last bis Stopp oder Ende). Button: **Laufzeitschätzung starten**. |
 | `powermaster.stop_runtime_estimation` | Stoppt eine laufende Laufzeitschätzung. Button: **Laufzeitschätzung stoppen**. |
+| `powermaster.report_tested_device` | Erzeugt eine Benachrichtigung mit vorausgefülltem GitHub-Issue-Formular für die Geräteliste. Es wird nichts automatisch hochgeladen. Button: **Getestetes Gerät melden**. |
 
 ## Optionen
 
