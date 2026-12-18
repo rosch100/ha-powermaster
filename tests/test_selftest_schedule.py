@@ -61,9 +61,7 @@ def test_selftest_due_uses_last_test_or_due_from(
     freezer.move_to(START)
     interval = timedelta(days=30)
 
-    assert (
-        selftest_due({"last_test": None, "due_from": START}, interval) is False
-    )
+    assert selftest_due({"last_test": None, "due_from": START}, interval) is False
     freezer.tick(30 * DAY + 60)
     assert selftest_due({"last_test": None, "due_from": START}, interval) is True
 
