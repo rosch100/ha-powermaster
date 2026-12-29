@@ -97,7 +97,7 @@ Schlägt die Anmeldung später fehl (zum Beispiel nach einer Passwortänderung),
 
 ## Voraussetzungen
 
-- Home Assistant 2026.11.0 oder neuer
+- Home Assistant 2026.12.0 oder neuer
 - PowerMaster+ Local ist von Home Assistant aus erreichbar (Standardport `3052`)
 - Ein PowerMaster+-Benutzerkonto (das Konto `admin` funktioniert; die Weboberfläche bietet keinen separaten Lesebenutzer)
 
@@ -134,7 +134,7 @@ Alle Dienste erwarten den Konfigurationseintrag (`entry_id`). Aufruf unter **Ent
 | Dienst | Wirkung |
 |---|---|
 | `powermaster.apply_recommended_shutdown_settings` | Schreibt die berechnete Herunterfahrzeit und „USV nach dem Herunterfahren abschalten“, liest sie zurück, aktualisiert vorher. Schreibt nichts, wenn die Reserve nicht reicht oder keine Laufzeit-Referenz vorliegt (zuerst Laufzeitschätzung oder Batterietest). Ist der Schreibvorgang nicht prüfbar, meldet der Dienst das; dann in der PowerMaster+-Oberfläche nachsehen. |
-| `powermaster.start_os_shutdown_measurement` | Startet eine geführte Betriebssystem-Abschaltzeit-Messung oder pinged das konfigurierte Ziel bis unerreichbar. Unter Home Assistant OS werden Host-Logs des vorherigen Boots genutzt, wenn verfügbar. Button: **Betriebssystem-Abschaltzeit messen**. |
+| `powermaster.start_os_shutdown_measurement` | Unter Home Assistant OS startet eine geführte Messung aus zeitgestempelten Host-Logs des vorherigen Boots. Ohne Supervisor ein Ping-Ziel setzen; der Ping läuft, bis das Ziel unerreichbar ist. Button: **Betriebssystem-Abschaltzeit messen**. |
 | `powermaster.run_command_test` | Führt die Befehlsdatei aus den Optionen einmal aus. Die Datei kann den Host herunterfahren. Der Button **Befehlsdatei-Test starten** tut dasselbe für Nutzer mit Entitätssteuerung. |
 | `powermaster.start_battery_test` | Startet den Batterie-Selbsttest; nach Erfolg wird die Restlaufzeit für die Herunterfahr-Reserve gespeichert, wenn noch keine Kalibrierung vorliegt. Button: **Batterietest starten**. Geplante Läufe sind opt-in (siehe Optionen). |
 | `powermaster.start_alarm_test` | Startet den Alarm-/Summer-Test. Button: **Alarmtest starten**. |
@@ -148,12 +148,12 @@ Alle Dienste erwarten den Konfigurationseintrag (`entry_id`). Aufruf unter **Ent
 
 - **Berechnete Herunterfahr-Einstellungen automatisch schreiben**: standardmäßig aus. Wenn aktiv, werden abweichende berechnete Einstellungen bei jeder Abfrage geschrieben.
 - **Sicherheitszuschlag (Minuten)**: wird zur angenommenen OS-Herunterfahrdauer addiert. Standard: 3 min. Maximal: 30 min.
-- **Angenommene Herunterfahrdauer des Betriebssystems**: wie lange das Betriebssystem zum Herunterfahren braucht (Eingabe für den Sollwert). Standard: 3 min. Auswahl: **Aus Messung** oder 1–30 min (gleiche Stufen wie auf der PowerMaster+-Seite). Unter Home Assistant OS werden die Host-Logs des vorherigen Boots über den Supervisor ausgewertet, wenn möglich; sonst **Betriebssystem-Abschaltzeit messen** (geführter Lauf oder optional Ping eines externen Ziels bis unerreichbar — nur Untergrenze). Der Diagnose-Sensor **Gemessene Betriebssystem-Abschaltzeit** zeigt den gespeicherten Wert.
+- **Angenommene Herunterfahrdauer des Betriebssystems**: wie lange das Betriebssystem zum Herunterfahren braucht (Eingabe für den Sollwert). Standard: 3 min. Auswahl: **Aus Messung** oder 1–30 min (gleiche Stufen wie auf der PowerMaster+-Seite). Unter Home Assistant OS werden die zeitgestempelten Host-Logs des vorherigen Boots über den Supervisor ausgewertet; sonst ein Ping-Ziel setzen und **Betriebssystem-Abschaltzeit messen** nutzen (Ping bis unerreichbar — nur Untergrenze). Eine geführte Messung kann ohne Supervisor nicht abgeschlossen werden. Der Diagnose-Sensor **Gemessene Betriebssystem-Abschaltzeit** zeigt den gespeicherten Wert.
 - **USV nach dem Herunterfahren abschalten**: dieselbe Einstellung wie auf der Seite von PowerMaster+. Standard: an.
 - **Befehlsdatei**: die Befehlsdatei, die der Dienst für den Befehlsdatei-Test ausführt. Standard: `default`.
 - **Geplante Batterie-Selbsttests ausführen**: standardmäßig aus. Wenn aktiv, läuft der Batterie-Selbsttest automatisch im Intervall unten (nur bei Netzspannung).
 - **Intervall des Batterie-Selbsttests (Tage)**: nur wirksam, wenn geplante Selbsttests aktiviert sind. Standard: 30 Tage (1–365).
-- **Ping-Ziel für Betriebssystem-Abschaltzeit-Messung**: optionaler Host für den Ping-Beobachter. Leer lassen für geführte/HassOS-Messung.
+- **Ping-Ziel für Betriebssystem-Abschaltzeit-Messung**: optionaler Host für den Ping-Beobachter. Auf Home Assistant OS leer lassen für die geführte Messung aus Supervisor-Host-Logs. Ohne Supervisor erforderlich.
 
 Die Schalter **Berechnete Herunterfahr-Einstellungen automatisch schreiben**, **USV nach dem Herunterfahren des Betriebssystems abschalten** und **Geplante Batterie-Selbsttests ausführen**, die Zahl-Entitäten **Sicherheitszuschlag** und **Intervall des Batterie-Selbsttests** und die Auswahl **Angenommene Herunterfahrdauer des Betriebssystems** gibt es auch als Entitäten in der Kategorie Konfiguration. **Befehlsdatei** und **Ping-Ziel für Betriebssystem-Abschaltzeit-Messung** nur im Options-Flow (Admin). Eine Änderung lädt die Integration neu und berechnet die erforderliche Herunterfahrzeit (Soll) neu.
 
