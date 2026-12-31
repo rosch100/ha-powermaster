@@ -103,7 +103,7 @@ rules:
     comment: One device per UPS with model, hardware version and configuration URL.
   diagnostics:
     status: done
-    comment: diagnostics.py downloads the entry and the last UPS data; credentials and personal fields are redacted.
+    comment: diagnostics.py downloads the entry and the last UPS data without the connected equipment (which names other hosts); credentials and personal fields are redacted.
   discovery:
     status: exempt
     comment: The UPS is configured by host and port. An mDNS browse did not find a PowerMaster+ service, and SSDP was not checked, so no discovery is offered.
